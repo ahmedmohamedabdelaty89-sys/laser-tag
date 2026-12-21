@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07070b">
+<title>ليزر تاج</title>
+<link rel="icon" href="data:,">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#07070b;color:#fff;
+    font-family:"Segoe UI",Tahoma,Arial,sans-serif;user-select:none;-webkit-user-select:none;
+    touch-action:manipulation}
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+  #vignette{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 35%,rgba(0,0,0,.45) 100%)}
+  #reticle{position:fixed;left:50%;top:50%;width:45vmin;height:45vmin;transform:translate(-50%,-50%);
+    border:3px solid rgba(255,255,255,.92);border-radius:16px;pointer-events:none;
+    box-shadow:inset 0 0 26px rgba(255,255,255,.16),0 0 0 2px rgba(0,0,0,.3)}
+  #reticle .x{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:28px;height:28px;opacity:.85}
+  #reticle .x:before,#reticle .x:after{content:"";position:absolute;background:#fff}
+  #reticle .x:before{left:0;top:13px;width:28px;height:2px}
+  #reticle .x:after{top:0;left:13px;height:28px;width:2px}
+  #reticle.hot{border-color:#5dff8a;box-shadow:inset 0 0 34px rgba(93,255,138,.3),0 0 0 2px rgba(0,0,0,.3)}
+  #hud{position:fixed;top:0;left:0;right:0;padding:12px 14px;display:flex;justify-content:space-between;
+    align-items:center;text-shadow:0 2px 6px #000;pointer-events:none;gap:10px}
+  #hearts{font-size:34px;line-height:1;letter-spacing:3px;color:#ff4d5e}
+  #hearts .lost{color:rgba(255,255,255,.22)}
+  #foe{font-size:18px;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:12px;white-space:nowrap}
+  #foe b{font-size:20px}
+  #toast{position:fixed;left:0;right:0;top:26%;text-align:center;font-size:44px;font-weight:800;
+    text-shadow:0 4px 18px #000;pointer-events:none;opacity:0;transition:opacity .18s,transform .18s;
+    transform:scale(.9)}
+  #toast.show{opacity:1;transform:scale(1)}
+  #toast.hit{color:#5dff8a}
+  #toast.miss{color:#ff8a8a}
+  #meterWrap{position:fixed;left:18px;right:18px;bottom:158px;height:18px;border-radius:9px;
+    background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.4);overflow:hidden}
+  #meter{height:100%;width:0%;background:#8a8a99;transition:width .1s linear}
+  #meterLine{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;opacity:.95}
+  #meterLabel{position:fixed;left:18px;right:18px;bottom:180px;text-align:center;font-size:15px;
+    color:rgba(255,255,255,.85);text-shadow:0 2px 6px #000}
+  #fire{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);width:118px;height:118px;
+    border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(255,60,80,.85);
+    color:#fff;font-size:30px;font-weight:800;font-family:inherit;
+    box-shadow:0 8px 26px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  #fire:active{transform:translateX(-50%) scale(.94);background:rgba(255,60,80,1)}
+  #fire:disabled{opacity:.45}
+  .overlay{position:fixed;inset:0;background:rgba(7,7,11,.94);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;padding:22px;text-align:center;z-index:20}
+  .overlay.hide{display:none}
+  h1{margin:0;font-size:46px;letter-spacing:1px}
+  .sub{font-size:20px;color:#c9c9d4;margin:0;line-height:1.6}
+  .colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:340px;margin-top:6px}
+  .cbtn{height:92px;border-radius:18px;border:3px solid rgba(255,255,255,.5);color:#0b0b12;
+    font-size:26px;font-weight:800;font-family:inherit;display:flex;align-items:center;justify-content:center}
+  .cbtn:active{transform:scale(.96)}
+  .big{font-size:24px;font-weight:800;font-family:inherit;padding:16px 30px;border-radius:16px;
+    border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.12);color:#fff}
+  #err{font-size:18px;color:#ffb3b3;max-width:340px;line-height:1.6}
+  #selftest{position:fixed;inset:0;background:#000;color:#8dff9b;font:15px/1.5 monospace;
+    padding:14px;white-space:pre-wrap;direction:ltr;text-align:left;z-index:40;overflow:auto}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+  body.menu #hud,body.menu #meterWrap,body.menu #meterLabel,body.menu #fire,body.menu #reticle{visibility:hidden}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="vignette"></div>
+<div id="reticle"><div class="x"></div></div>
+
+<div id="hud">
+  <div id="hearts"><span>♥</span><span>♥</span><span>♥</span></div>
+  <div id="foe">الخصم: <b id="foeName">—</b></div>
+</div>
+<div id="toast"></div>
+
+<div id="meterLabel">قوة اللون في المربع</div>
+<div id="meterWrap"><div id="meter"></div><div id="meterLine"></div></div>
+<button id="fire">اضرب</button>
+<div id="flash"></div>
+
+<div class="overlay" id="startOverlay">
+  <h1>ليزر تاج</h1>
+  <p class="sub">اختار لون الخصم، وبعدها صوّب الكاميرا على أي حاجة باللون ده و اضرب.</p>
+  <div class="colors" id="colors"></div>
+</div>
+
+<div class="overlay hide" id="endOverlay">
+  <h1 id="endTitle">كسبت!</h1>
+  <p class="sub" id="endSub">خصمك خسر قلوبه التلاتة.</p>
+  <button class="big" id="againBtn">العب تاني</button>
+</div>
+
+<div class="overlay hide" id="errOverlay">
+  <h1>الكاميرا مش راضية تفتح</h1>
+  <p id="err"></p>
+  <button class="big" id="retryBtn">جرّب تاني</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var params = new URLSearchParams(location.search);
+var SELFTEST = params.get('selftest') === '1';
+var TEST = SELFTEST || params.get('test') === '1';
+var AUTO = params.get('auto') === '1';
+
+var COLORS = {
+  red:    { name:'أحمر',  hex:'#ff3b30', ranges:[[0,14],[342,360]] },
+  blue:   { name:'أزرق',  hex:'#0a84ff', ranges:[[192,258]] },
+  green:  { name:'أخضر',  hex:'#30d158', ranges:[[72,168]] },
+  yellow: { name:'أصفر',  hex:'#ffd60a', ranges:[[36,72]] }
+};
+
+var HIT_RATIO = 0.10;     // نسبة اللون المطلوبة جوه المربع
+var METER_FULL = 0.30;    // الشريط بيمتلّي عند 30%
+var COOLDOWN = 350;
+var AW = 320, AH = 240;   // دقة التحليل
+
+var video = $('cam');
+var reticle = $('reticle');
+var meter = $('meter');
+var meterLine = $('meterLine');
+var fireBtn = $('fire');
+var toastEl = $('toast');
+var flashEl = $('flash');
+
+var acan = document.createElement('canvas');
+acan.width = AW; acan.height = AH;
+var actx = acan.getContext('2d', { willReadFrequently: true });
+
+var source = null;        // video أو canvas في وضع الاختبار
+var stream = null;
+var testCanvas = null;
+var audioCtx = null;
+var meterTimer = null;
+var toastTimer = null;
+
+var state = { phase:'start', color:'red', hearts:3, lastShot:0 };
+
+meterLine.style.left = (HIT_RATIO / METER_FULL * 100) + '%';
+
+/* ---------- الألوان ---------- */
+function matches(r, g, b){
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  var v = mx / 255;
+  if (v < 0.18) return false;
+  var s = mx === 0 ? 0 : (mx - mn) / mx;
+  if (s < 0.40) return false;
+  var d = mx - mn;
+  var h;
+  if (mx === r) h = ((g - b) / d) % 6;
+  else if (mx === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60; if (h < 0) h += 360;
+  var rng = COLORS[state.color].ranges;
+  for (var i = 0; i < rng.length; i++){
+    if (h >= rng[i][0] && h <= rng[i][1]) return true;
+  }
+  return false;
+}
+
+/* ---------- تحويل المربع من الشاشة لإحداثيات الصورة ---------- */
+function rectInAnalysis(vw, vh){
+  var W = window.innerWidth, H = window.innerHeight;
+  var s = Math.max(W / vw, H / vh);
+  var offX = (W - vw * s) / 2, offY = (H - vh * s) / 2;
+  var R = Math.min(W, H) * 0.45;
+  var cx = W / 2, cy = H / 2;
+  var fx0 = (cx - R/2 - offX) / s, fy0 = (cy - R/2 - offY) / s;
+  var fw = R / s, fh = R / s;
+  var kx = AW / vw, ky = AH / vh;
+  var x0 = Math.max(0, Math.round(fx0 * kx));
+  var y0 = Math.max(0, Math.round(fy0 * ky));
+  var x1 = Math.min(AW, Math.round((fx0 + fw) * kx));
+  var y1 = Math.min(AH, Math.round((fy0 + fh) * ky));
+  if (x1 - x0 < 2 || y1 - y0 < 2) return null;
+  return { x:x0, y:y0, w:x1-x0, h:y1-y0 };
+}
+
+/* ---------- القياس ---------- */
+function analyze(){
+  if (!source) return -1;
+  var vw, vh;
+  if (source === video){ vw = video.videoWidth; vh = video.videoHeight; }
+  else { vw = source.width; vh = source.height; }
+  if (!vw || !vh) return -1;
+  try { actx.drawImage(source, 0, 0, AW, AH); } catch(e){ return -1; }
+  var r = rectInAnalysis(vw, vh);
+  if (!r) return -1;
+  var d;
+  try { d = actx.getImageData(r.x, r.y, r.w, r.h).data; } catch(e){ return -1; }
+  var m = 0, t = 0;
+  for (var i = 0; i < d.length; i += 4){
+    t++;
+    if (matches(d[i], d[i+1], d[i+2])) m++;
+  }
+  return t ? m / t : 0;
+}
+
+/* ---------- صوت ---------- */
+function beep(freq, dur, type, vol, slideTo){
+  if (!audioCtx) return;
+  var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || 'square';
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+  g.gain.setValueAtTime(vol || 0.15, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur + 0.02);
+}
+function sndHit(){ beep(880, 0.18, 'square', 0.18, 220); setTimeout(function(){ beep(1400,0.09,'sawtooth',0.10); }, 40); }
+function sndMiss(){ beep(180, 0.16, 'triangle', 0.12, 110); }
+function sndWin(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){ beep(f,0.22,'square',0.14); }, i*140); }); }
+
+function buzz(p){ if (navigator.vibrate) { try { navigator.vibrate(p); } catch(e){} } }
+
+/* ---------- واجهة ---------- */
+function say(text, kind){
+  toastEl.textContent = text;
+  toastEl.className = 'show ' + (kind || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.className = ''; }, 900);
+}
+function updateHUD(){
+  var hs = $('hearts').children;
+  for (var i = 0; i < hs.length; i++) hs[i].className = i < state.hearts ? '' : 'lost';
+  $('foeName').textContent = COLORS[state.color].name;
+}
+function flash(){
+  flashEl.style.transition = 'none';
+  flashEl.style.opacity = '0.75';
+  requestAnimationFrame(function(){
+    flashEl.style.transition = 'opacity .28s';
+    flashEl.style.opacity = '0';
+  });
+}
+
+/* ---------- اللعب ---------- */
+function shoot(){
+  if (state.phase !== 'play') return;
+  var now = performance.now();
+  if (now - state.lastShot < COOLDOWN) return;
+  state.lastShot = now;
+  var ratio = analyze();
+  if (ratio < 0) return;
+  if (ratio >= HIT_RATIO){
+    state.hearts--;
+    updateHUD();
+    say('إصابة!', 'hit');
+    flash();
+    sndHit();
+    buzz([70, 50, 120]);
+    if (state.hearts <= 0) setTimeout(endGame, 520);
+  } else {
+    say('طلقة ضايعة', 'miss');
+    sndMiss();
+    buzz(40);
+  }
+}
+
+function endGame(){
+  state.phase = 'over';
+  sndWin();
+  buzz([120, 80, 120, 80, 220]);
+  $('endOverlay').classList.remove('hide');
+}
+
+function startMeter(){
+  clearInterval(meterTimer);
+  meterTimer = setInterval(function(){
+    if (state.phase !== 'play') return;
+    var r = analyze();
+    if (r < 0) return;
+    var pct = Math.min(1, r / METER_FULL);
+    meter.style.width = (pct * 100) + '%';
+    var hot = r >= HIT_RATIO;
+    meter.style.background = hot ? '#5dff8a' : '#8a8a99';
+    reticle.className = hot ? 'hot' : '';
+  }, 130);
+}
+
+/* ---------- الكاميرا ---------- */
+function camError(msg){
+  state.phase = 'err';
+  $('err').textContent = msg;
+  $('errOverlay').classList.remove('hide');
+}
+
+function startCamera(){
+  $('errOverlay').classList.add('hide');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    camError('المتصفح ده مش بيدعم الكاميرا. جرّب تفتح اللينك في كروم.');
+    return;
+  }
+  var constraints = {
+    audio: false,
+    video: {
+      facingMode: { ideal: 'environment' },
+      width: { ideal: 320 },
+      height: { ideal: 240 }
+    }
+  };
+  navigator.mediaDevices.getUserMedia(constraints).then(function(s){
+    stream = s;
+    video.srcObject = s;
+    source = video;
+    var p = video.play();
+    if (p && p.catch) p.catch(function(){});
+    video.onloadedmetadata = function(){ startMeter(); };
+    setTimeout(startMeter, 800);
+  }).catch(function(err){
+    var name = (err && err.name) || '';
+    if (name === 'NotAllowedError' || name === 'SecurityError'){
+      camError('المتصفح رفض الكاميرا. لازم تسمح للموقع باستخدام الكاميرا، ولازم اللينك يبدأ بـ https.');
+    } else if (name === 'NotFoundError'){
+      camError('مش لاقي كاميرا على الجهاز.');
+    } else if (name === 'NotReadableError'){
+      camError('الكاميرا مشغولة في تطبيق تاني. اقفل التطبيقات اللي بتستخدمها وجرّب تاني.');
+    } else {
+      camError('حصل خطأ: ' + (err && err.message ? err.message : 'مش معروف'));
+    }
+  });
+}
+
+/* ---------- وضع الاختبار (من غير كاميرا) ---------- */
+function makeTestSource(){
+  testCanvas = document.createElement('canvas');
+  testCanvas.width = AW; testCanvas.height = AH;
+  source = testCanvas;
+}
+function drawTest(colorKey, pos){
+  var c = testCanvas.getContext('2d');
+  c.fillStyle = '#6b6b74';
+  c.fillRect(0, 0, AW, AH);
+  c.fillStyle = '#7d7d86';
+  c.fillRect(0, AH*0.6, AW, AH*0.4);
+  c.fillStyle = '#585862';
+  c.fillRect(AW*0.1, AH*0.1, AW*0.25, AH*0.3);
+  if (!colorKey) return;
+  var x = pos === 'left' ? AW*0.08 : AW*0.5;
+  var y = AH*0.5;
+  c.fillStyle = COLORS[colorKey].hex;
+  c.beginPath();
+  c.arc(x, y, Math.min(AW, AH) * 0.42, 0, Math.PI * 2);
+  c.fill();
+}
+
+/* ---------- بدء اللعبة ---------- */
+function chooseColor(key){
+  state.color = key;
+  state.hearts = 3;
+  state.phase = 'play';
+  state.lastShot = 0;
+  updateHUD();
+  document.body.classList.remove('menu');
+  $('startOverlay').classList.add('hide');
+  $('endOverlay').classList.add('hide');
+  $('errOverlay').classList.add('hide');
+  if (!audioCtx){
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+  }
+  if (TEST){
+    if (!testCanvas) makeTestSource();
+    drawTest(key, 'center');
+    startMeter();
+  } else {
+    startCamera();
+  }
+  setTimeout(function(){ if (state.phase === 'play') say('خلي اللون جوه المربع', ''); }, 600);
+}
+
+function buildColorButtons(){
+  var box = $('colors');
+  Object.keys(COLORS).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'cbtn';
+    b.style.background = COLORS[k].hex;
+    b.textContent = COLORS[k].name;
+    b.setAttribute('data-c', k);
+    b.addEventListener('click', function(){ chooseColor(k); });
+    box.appendChild(b);
+  });
+}
+
+fireBtn.addEventListener('pointerdown', function(e){ e.preventDefault(); shoot(); });
+fireBtn.addEventListener('click', function(e){ e.preventDefault(); });
+$('againBtn').addEventListener('click', function(){ chooseColor(state.color); });
+$('retryBtn').addEventListener('click', function(){ $('errOverlay').classList.add('hide'); startCamera(); });
+window.addEventListener('resize', function(){ meterLine.style.left = (HIT_RATIO / METER_FULL * 100) + '%'; });
+
+buildColorButtons();
+updateHUD();
+document.body.classList.add('menu');
+
+/* ---------- الاختبار الذاتي ---------- */
+function raf2(){ return new Promise(function(res){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); }); }
+
+function showSelftest(lines, pass){
+  var d = document.createElement('div');
+  d.id = 'selftest';
+  d.textContent = lines.join('\n');
+  d.style.color = pass ? '#8dff9b' : '#ff8d8d';
+  document.body.appendChild(d);
+}
+
+async function runSelfTest(){
+  var lines = [];
+  var pass = true;
+  var chosen = params.get('c') || 'red';
+  state.color = chosen; state.hearts = 3; state.phase = 'play'; state.lastShot = 0;
+  if (!testCanvas) makeTestSource();
+  $('startOverlay').classList.add('hide');
+  document.body.classList.remove('menu');
+  updateHUD();
+
+  function check(label, ok, detail){
+    if (!ok) pass = false;
+    lines.push((ok ? 'PASS  ' : 'FAIL  ') + label + '  ' + detail);
+  }
+
+  var other = Object.keys(COLORS).filter(function(k){ return k !== chosen; })[0];
+
+  drawTest(chosen, 'center');  await raf2();
+  var r1 = analyze();
+  check('chosen color in reticle -> hit ratio', r1 >= HIT_RATIO, 'ratio=' + (r1*100).toFixed(1) + '% threshold=' + (HIT_RATIO*100) + '%');
+
+  drawTest(null, 'center');    await raf2();
+  var r2 = analyze();
+  check('empty gray scene -> no hit', r2 < HIT_RATIO, 'ratio=' + (r2*100).toFixed(1) + '%');
+
+  drawTest(other, 'center');   await raf2();
+  var r3 = analyze();
+  check('wrong color (' + other + ') -> no hit', r3 < HIT_RATIO, 'ratio=' + (r3*100).toFixed(1) + '%');
+
+  drawTest(chosen, 'left');    await raf2();
+  var r4 = analyze();
+  check('chosen color outside reticle -> no hit', r4 < HIT_RATIO, 'ratio=' + (r4*100).toFixed(1) + '%');
+
+  // منطق اللعبة
+  var FREE = -1e9;
+  drawTest(chosen, 'center');  await raf2();
+  state.hearts = 3; state.lastShot = FREE;
+  shoot(); await raf2();
+  check('shoot on target -> heart lost', state.hearts === 2, 'hearts=' + state.hearts);
+
+  drawTest(null, 'center');    await raf2();
+  state.lastShot = FREE;
+  shoot(); await raf2();
+  check('shoot on empty -> no heart lost', state.hearts === 2, 'hearts=' + state.hearts);
+
+  drawTest(chosen, 'center');  await raf2();
+  state.lastShot = FREE; shoot(); await raf2();   // heart 1
+  state.lastShot = FREE; shoot(); await raf2();   // heart 0 -> end screen
+  await new Promise(function(r){ setTimeout(r, 700); });
+  check('3 hits -> end screen', !$('endOverlay').classList.contains('hide'), 'overlay hidden=' + $('endOverlay').classList.contains('hide'));
+
+  lines.push('');
+  lines.push(pass ? 'RESULT: ALL PASS' : 'RESULT: FAILURES');
+  showSelftest(lines, pass);
+  window.__selftest = { pass: pass, lines: lines };
+}
+
+/* ---------- تشغيل ---------- */
+if (SELFTEST){
+  runSelfTest();
+} else if (AUTO && TEST){
+  chooseColor(params.get('c') || 'red');
+  drawTest(params.get('c') || 'red', params.get('pos') || 'center');
+} else if (AUTO && params.get('c')){
+  chooseColor(params.get('c'));
+}
+window.__game = {
+  state: state, analyze: analyze, shoot: shoot, chooseColor: chooseColor,
+  drawTest: drawTest, COLORS: COLORS, HIT_RATIO: HIT_RATIO,
+  setSource: function(s){ source = s; }
+};
+})();
+</script>
+</body>
+</html>
