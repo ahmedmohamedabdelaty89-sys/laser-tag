@@ -99,7 +99,7 @@ html,body{
 .pchip .hearts{gap:3px;}
 .pchip .heart{font-size:16px;}
 .turn{
-  position:absolute;left:50%;top:92px;transform:translateX(-50%);
+  position:absolute;left:50%;top:84px;transform:translateX(-50%);
   font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);
   border:1px solid var(--line);border-radius:99px;padding:6px 14px;white-space:nowrap;
   display:flex;align-items:center;gap:8px;
@@ -108,8 +108,8 @@ html,body{
 
 /* رسالة النتيجة */
 .toast{
-  position:absolute;left:50%;top:20%;transform:translate(-50%,0) scale(.9);
-  font-size:22px;font-weight:800;padding:7px 20px;border-radius:14px;
+  position:absolute;left:50%;top:26%;transform:translate(-50%,0) scale(.9);
+  font-size:17px;font-weight:800;padding:5px 14px;border-radius:12px;
   background:rgba(0,0,0,.6);border:1px solid var(--line);white-space:nowrap;
   opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;
 }
@@ -167,7 +167,11 @@ button.ghost{
   background:transparent;border:1px solid var(--line);color:#cfd6e2;
   font-family:inherit;font-size:15px;font-weight:600;
 }
-.cam-msg{min-height:18px;margin:12px 0 0;font-size:12px;color:#ffb4ae;}
+.cam-msg{min-height:18px;margin:12px 0 0;font-size:12px;color:#ffb4ae;line-height:1.6;}
+.cam-msg.bad{
+  font-size:12.5px;color:#ffd9d5;background:rgba(255,59,48,.12);
+  border:1px solid rgba(255,59,48,.45);border-radius:12px;padding:9px 12px;text-align:right;
+}
 .credit{margin:22px 0 0;font-size:12px;color:var(--dim);}
 .stats-line{color:#cfd6e2;font-size:14px;margin:0 0 22px;line-height:1.7;}
 
@@ -258,6 +262,7 @@ button.primary.dim{opacity:.45;}
 
       <button id="startBtn" type="button" class="primary">ابدأ اللعب</button>
       <p id="camMsg" class="cam-msg"></p>
+      <button id="retryCam" type="button" class="ghost hidden">جرّب الكاميرا تاني</button>
       <p class="credit">من صنع: أحمد محمد عبد العاطي</p>
     </div>
   </section>
@@ -300,7 +305,7 @@ button.primary.dim{opacity:.45;}
   var startScreen = $('startScreen'), endScreen = $('endScreen'), colorPick = $('colorPick');
   var camMsg = $('camMsg'), colorTag = $('colorTag'), endTitle = $('endTitle'), endStats = $('endStats');
   var shootBtn = $('shootBtn'), startBtn = $('startBtn'), againBtn = $('againBtn');
-  var changeColorBtn = $('changeColorBtn'), gpuChip = $('gpuChip');
+  var changeColorBtn = $('changeColorBtn'), gpuChip = $('gpuChip'), retryCam = $('retryCam');
   var soloHud = $('soloHud'), duelHud = $('duelHud'), turnEl = $('turn');
   var hearts1 = $('hearts1'), hearts2 = $('hearts2'), pchip1 = $('pchip1'), pchip2 = $('pchip2');
   var soloPick = $('soloPick'), duelPick = $('duelPick'), pick1 = $('pick1'), pick2 = $('pick2');
@@ -679,9 +684,35 @@ button.primary.dim{opacity:.45;}
     camMsg.textContent = '';
   }
 
+  function cameraErrorText(err) {
+    if (location.protocol === 'file:') {
+      return 'افتح اللعبة من لينك https مش من ملف على الموبايل — كروم بيمنع الكاميرا للملفات.';
+    }
+    if (window.isSecureContext === false) {
+      return 'الصفحة محتاجة https عشان الكاميرا تشتغل.';
+    }
+    var n = (err && err.name) || '';
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError') {
+      return 'إذن الكاميرا مرفوض. من إعدادات المتصفح (أيقونة القفل جنب العنوان) اسمح بالكاميرا، وبعدين أعد تحميل الصفحة.';
+    }
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') {
+      return 'مفيش كاميرا متاحة على الجهاز ده.';
+    }
+    if (n === 'NotReadableError' || n === 'TrackStartError') {
+      return 'الكاميرا مشغولة بتطبيق تاني. اقفله وجرّب تاني.';
+    }
+    return 'الصفحة محتاجة إذن الكاميرا. اسمح بالكاميرا من إعدادات المتصفح وأعد تحميل الصفحة.';
+  }
+
+  function showCamError(err) {
+    camMsg.textContent = cameraErrorText(err);
+    camMsg.className = 'cam-msg bad';
+    if (retryCam) retryCam.className = 'ghost';
+  }
+
   function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      camMsg.textContent = 'المتصفح مش بيدعم الكاميرا';
+      showCamError({ name: 'NoMediaDevices' });
       return;
     }
     camMsg.textContent = '';
@@ -711,13 +742,13 @@ button.primary.dim{opacity:.45;}
       }
     }).then(function () {
       renderChip();
-    }).catch(function () {
+    }).catch(function (e) {
       // محاولة أخيرة بأي كاميرا خلفية
       md.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
         .then(function (stream) { attach(stream); renderChip(); })
         .catch(function (e2) {
           state.camOk = false;
-          camMsg.textContent = 'محتاج إذن الكاميرا (' + (e2 && e2.name ? e2.name : 'خطأ') + ')';
+          showCamError(e2 || e);
         });
     });
   }
@@ -765,6 +796,7 @@ button.primary.dim{opacity:.45;}
   againBtn.addEventListener('click', startGame);
   changeColorBtn.addEventListener('click', backToStart);
   shootBtn.addEventListener('click', shoot);
+  if (retryCam) retryCam.addEventListener('click', startCamera);
 
   video.addEventListener('loadedmetadata', function () {
     state.camOk = true;
@@ -803,20 +835,6 @@ button.primary.dim{opacity:.45;}
   };
 })();
 
-</script>
-
-<script>
-(function(){
-  if (location.protocol !== 'file:') return;
-  window.addEventListener('load', function(){
-    setTimeout(function(){
-      var lt = window.__lt;
-      if (lt && lt.state.camOk) return;
-      var el = document.getElementById('camMsg');
-      if (el) el.textContent = 'كروم بيمنع الكاميرا للملفات المفتوحة من التخزين. افتح اللعبة من لينك https (مش file://) وهتشتغل.';
-    }, 2500);
-  });
-})();
 </script>
 </body>
 </html>
