@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark">
+<title>ليزر تاج</title>
+<style>
+:root{
+  --bg:#05060a;
+  --fg:#f4f6fa;
+  --dim:#9aa3b2;
+  --line:rgba(255,255,255,.16);
+  --red:#ff3b30;
+  --blue:#2f7bff;
+  --green:#2ed158;
+  --yellow:#ffd60a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+  font-family:system-ui,"Noto Naskh Arabic","Droid Arabic Naskh","Noto Sans Arabic",sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;
+}
+#stage{position:fixed;inset:0;overflow:hidden;background:#000;}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;
+  transform:translateZ(0);will-change:transform;backface-visibility:hidden;}
+#stage.slow #cam{image-rendering:pixelated;}
+
+/* مربع التصويب */
+#reticle{
+  position:absolute;left:50%;top:50%;width:62vw;height:62vw;
+  transform:translate(-50%,-50%);
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:14px;
+  pointer-events:none;
+}
+#reticle .c{position:absolute;width:26px;height:26px;border:3px solid #fff;border-radius:4px;}
+#reticle .c1{top:-2px;right:-2px;border-left:0;border-bottom:0;border-top-right-radius:14px;}
+#reticle .c2{top:-2px;left:-2px;border-right:0;border-bottom:0;border-top-left-radius:14px;}
+#reticle .c3{bottom:-2px;right:-2px;border-left:0;border-top:0;border-bottom-right-radius:14px;}
+#reticle .c4{bottom:-2px;left:-2px;border-right:0;border-top:0;border-bottom-left-radius:14px;}
+#reticle.hit{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,209,88,.35) inset;}
+#reticle.miss{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,59,48,.35) inset;}
+#boxPct{
+  position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);
+  font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.45);
+  padding:2px 10px;border-radius:99px;font-variant-numeric:tabular-nums;
+}
+
+/* شريط المعلومات */
+#hud{
+  position:absolute;top:0;left:0;right:0;padding:14px 16px 0;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+#hud .lbl{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;}
+.hearts{display:flex;gap:5px;}
+.heart{
+  font-size:22px;line-height:1;color:var(--heart,#ff3b30);
+  text-shadow:0 0 10px rgba(255,59,48,.45);
+  transition:opacity .18s,transform .18s;
+}
+.heart.off{opacity:.18;transform:scale(.85);text-shadow:none;}
+#stats{
+  font-size:11px;color:#cfd6e2;background:rgba(0,0,0,.4);
+  border:1px solid var(--line);border-radius:99px;padding:5px 10px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+#stats b{color:#fff;font-weight:700;}
+#stats i{opacity:.4;font-style:normal;padding:0 2px;}
+
+/* شيب معلومات الجهاز */
+.chip{
+  position:absolute;left:14px;bottom:136px;max-width:70%;
+  font-size:10px;line-height:1.3;color:#8b94a4;background:rgba(0,0,0,.42);
+  border:1px solid rgba(255,255,255,.10);border-radius:8px;padding:3px 8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:left;
+}
+.chip.soft{color:#ffb4ae;border-color:rgba(255,59,48,.35);}
+
+/* اختيار الوضع */
+.modes{display:flex;gap:8px;margin:0 0 18px;}
+.mode{
+  flex:1;padding:11px 6px;border-radius:12px;font-family:inherit;font-size:12.5px;font-weight:700;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:#cfd6e2;
+}
+.mode.on{background:#fff;color:#0a0b10;border-color:#fff;}
+
+/* وضع اللاعبين */
+.duel{display:flex;gap:8px;}
+.pchip{
+  background:rgba(0,0,0,.42);border:1px solid var(--line);border-radius:12px;
+  padding:5px 10px;display:flex;flex-direction:column;gap:2px;
+}
+.pchip span{font-size:10px;color:var(--dim);}
+.pchip.on{border-color:#fff;background:rgba(255,255,255,.14);}
+.pchip .hearts{gap:3px;}
+.pchip .heart{font-size:16px;}
+.turn{
+  position:absolute;left:50%;top:92px;transform:translateX(-50%);
+  font-size:14px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);
+  border:1px solid var(--line);border-radius:99px;padding:6px 14px;white-space:nowrap;
+  display:flex;align-items:center;gap:8px;
+}
+.turn i{width:12px;height:12px;border-radius:50%;display:inline-block;}
+
+/* رسالة النتيجة */
+.toast{
+  position:absolute;left:50%;top:20%;transform:translate(-50%,0) scale(.9);
+  font-size:22px;font-weight:800;padding:7px 20px;border-radius:14px;
+  background:rgba(0,0,0,.6);border:1px solid var(--line);white-space:nowrap;
+  opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1);}
+.toast.hit{color:#7dffa4;border-color:rgba(46,209,88,.6);}
+.toast.miss{color:#ff8d86;border-color:rgba(255,59,48,.6);}
+
+/* الأزرار */
+#controls{
+  position:absolute;left:0;right:0;bottom:0;padding:0 18px 26px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+}
+#shootBtn{
+  width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.75);
+  background:radial-gradient(circle at 50% 35%,#ff5c52,#c8110b 70%);
+  color:#fff;font-size:20px;font-weight:800;font-family:inherit;
+  box-shadow:0 8px 24px rgba(255,45,85,.35);flex:0 0 auto;
+}
+#shootBtn:active{transform:scale(.96);}
+.tag{
+  display:flex;align-items:center;gap:8px;font-size:13px;color:#e8ecf4;
+  background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:99px;
+  padding:7px 12px;
+}
+.tag i{width:14px;height:14px;border-radius:50%;display:inline-block;}
+
+/* الشاشات */
+.screen{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:linear-gradient(180deg,rgba(5,6,10,.86),rgba(5,6,10,.96));
+}
+.screen.hidden{display:none;}
+.hidden{display:none !important;}
+.panel{width:100%;max-width:340px;text-align:center;}
+h1{font-size:40px;margin:0 0 4px;letter-spacing:0;font-weight:800;}
+h2{font-size:32px;margin:0 0 10px;}
+.sub{margin:0 0 26px;color:var(--dim);font-size:14px;}
+.pick{margin:0 0 10px;font-size:14px;color:#cfd6e2;}
+.pick-row{display:flex;gap:10px;justify-content:center;margin-bottom:26px;}
+.swatch{
+  width:56px;height:56px;border-radius:16px;border:2px solid rgba(255,255,255,.18);
+  background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:4px;font-family:inherit;font-size:11px;color:#cfd6e2;padding:0;
+}
+.swatch i{width:22px;height:22px;border-radius:50%;display:block;}
+.swatch.on{border-color:#fff;background:rgba(255,255,255,.08);color:#fff;}
+button.primary{
+  width:100%;padding:16px;border-radius:16px;border:0;font-family:inherit;
+  font-size:18px;font-weight:800;color:#0a0b10;
+  background:linear-gradient(180deg,#fff,#d6dbe6);
+}
+button.primary:active{opacity:.9;}
+button.ghost{
+  width:100%;margin-top:10px;padding:13px;border-radius:14px;
+  background:transparent;border:1px solid var(--line);color:#cfd6e2;
+  font-family:inherit;font-size:15px;font-weight:600;
+}
+.cam-msg{min-height:18px;margin:12px 0 0;font-size:12px;color:#ffb4ae;}
+.credit{margin:22px 0 0;font-size:12px;color:var(--dim);}
+.stats-line{color:#cfd6e2;font-size:14px;margin:0 0 22px;line-height:1.7;}
+
+/* ===== شبكة ===== */
+.net-hud{display:flex;flex-wrap:wrap;gap:6px;max-width:78%;}
+.net-hud .pchip{padding:4px 8px;}
+.net-hud .heart{font-size:15px;}
+.wait{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:18px;font-weight:800;color:#fff;background:rgba(0,0,0,.66);
+  border:1px solid var(--line);border-radius:16px;padding:12px 22px;pointer-events:none;
+}
+.netbox{margin:0 0 14px;}
+.netline{font-size:13px;color:#cfd6e2;margin:0 0 6px;}
+.netline b{font-size:17px;color:#fff;letter-spacing:1px;}
+.netinput{
+  width:100%;padding:13px;border-radius:12px;margin:0 0 10px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:#fff;
+  font-family:inherit;font-size:16px;text-align:center;direction:ltr;
+}
+.lobby-list{display:flex;flex-direction:column;gap:6px;margin:0 0 14px;}
+.lrow{
+  display:flex;align-items:center;gap:8px;justify-content:center;
+  font-size:14px;color:#e8ecf4;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:10px;padding:8px;
+}
+.lrow i{width:12px;height:12px;border-radius:50%;display:inline-block;}
+.net-msg{min-height:32px;font-size:12.5px;line-height:1.5;color:#cfd6e2;margin:8px 0;}
+.net-msg.bad{color:#ffb4ae;}
+.net-msg.ok{color:#8affb0;}
+button.primary.dim{opacity:.45;}
+
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" autoplay playsinline muted></video>
+
+  <div id="reticle" aria-hidden="true">
+    <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
+    <b id="boxPct">0%</b>
+  </div>
+
+  <header id="hud">
+    <div id="soloHud" class="side">
+      <span class="lbl">قلوب الخصم</span>
+      <div id="hearts" class="hearts"></div>
+    </div>
+    <div id="duelHud" class="duel hidden">
+      <div class="pchip" id="pchip1"><span>اللاعب 1</span><div class="hearts" id="hearts1"></div></div>
+      <div class="pchip" id="pchip2"><span>اللاعب 2</span><div class="hearts" id="hearts2"></div></div>
+    </div>
+    <div id="stats"><b id="fps">--</b> فريم/ث <i>·</i> معالجة <b id="ms">--</b> مللي</div>
+  </header>
+
+  <div id="turn" class="turn hidden"></div>
+
+  <div id="toast" class="toast"></div>
+
+  <div id="gpuChip" class="chip"></div>
+
+  <footer id="controls">
+    <div id="colorTag" class="tag"></div>
+    <button id="shootBtn" type="button">اضرب</button>
+  </footer>
+
+  <section id="startScreen" class="screen">
+    <div class="panel">
+      <h1>ليزر تاج</h1>
+      <p class="sub">لعبة تصويب بالكاميرا</p>
+
+      <div class="modes">
+        <button class="mode on" data-mode="solo" type="button">لاعب واحد</button>
+        <button class="mode" data-mode="duel" type="button">لاعبين على الموبايل</button>
+      </div>
+
+      <div id="soloPick">
+        <p class="pick">اختار لون الخصم</p>
+        <div id="colorPick" class="pick-row"></div>
+      </div>
+
+      <div id="duelPick" class="hidden">
+        <p class="pick">لون اللاعب 1</p>
+        <div id="pick1" class="pick-row"></div>
+        <p class="pick">لون اللاعب 2</p>
+        <div id="pick2" class="pick-row"></div>
+      </div>
+
+      <button id="startBtn" type="button" class="primary">ابدأ اللعب</button>
+      <p id="camMsg" class="cam-msg"></p>
+      <p class="credit">من صنع: أحمد محمد عبد العاطي</p>
+    </div>
+  </section>
+
+  <section id="endScreen" class="screen hidden">
+    <div class="panel">
+      <h2 id="endTitle">كسبت</h2>
+      <p id="endStats" class="stats-line"></p>
+      <button id="againBtn" type="button" class="primary">العب تاني</button>
+      <button id="changeColorBtn" type="button" class="ghost">تغيير اللون</button>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  /* ============ إعدادات ============ */
+  var CAM_W = 320, CAM_H = 240;     // دقة الكاميرا المطلوبة
+  var CAM_FPS = 20;                 // أعلى فريمات نافعة من الكاميرا
+  var DET = 84;                     // كانفس المعالجة (84×84 = 7056 بكسل)
+  var DET_INTERVAL = 100;           // 10 عينات في الثانية
+  var DET_INTERVAL_SLOW = 400;      // لو الجهاز تعبان
+  var THRESHOLD = 5;                // نسبة اللون اللي تعتبر إصابة (%)
+  var MAX_HP = 3;
+  var SHOT_GAP = 250;               // أقل مدة بين طلقتين (مللي)
+
+  var COLORS = {
+    red:    { ar: 'أحمر',  hue: 0,   tol: 26, css: '#ff3b30' },
+    blue:   { ar: 'أزرق',  hue: 220, tol: 28, css: '#2f7bff' },
+    green:  { ar: 'أخضر',  hue: 125, tol: 28, css: '#2ed158' },
+    yellow: { ar: 'أصفر',  hue: 52,  tol: 20, css: '#ffd60a' }
+  };
+  var ORDER = ['red', 'blue', 'green', 'yellow'];
+
+  /* ============ عناصر ============ */
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), video = $('cam'), reticle = $('reticle'), boxPct = $('boxPct');
+  var heartsEl = $('hearts'), fpsEl = $('fps'), msEl = $('ms'), toastEl = $('toast');
+  var startScreen = $('startScreen'), endScreen = $('endScreen'), colorPick = $('colorPick');
+  var camMsg = $('camMsg'), colorTag = $('colorTag'), endTitle = $('endTitle'), endStats = $('endStats');
+  var shootBtn = $('shootBtn'), startBtn = $('startBtn'), againBtn = $('againBtn');
+  var changeColorBtn = $('changeColorBtn'), gpuChip = $('gpuChip');
+  var soloHud = $('soloHud'), duelHud = $('duelHud'), turnEl = $('turn');
+  var hearts1 = $('hearts1'), hearts2 = $('hearts2'), pchip1 = $('pchip1'), pchip2 = $('pchip2');
+  var soloPick = $('soloPick'), duelPick = $('duelPick'), pick1 = $('pick1'), pick2 = $('pick2');
+
+  /* ============ كانفس المعالجة ============ */
+  var det = document.createElement('canvas');
+  det.width = det.height = DET;
+  var dctx = det.getContext('2d', { alpha: false, willReadFrequently: true });
+
+  var state = {
+    mode: 'solo',          // solo | duel
+    phase: 'start',
+    color: 'red',          // اللون الهدف دلوقتي
+    hp: MAX_HP,            // وضع اللاعب الواحد
+    hits: 0,
+    misses: 0,
+    turn: 1,               // مين بيضرب في وضع اللاعبين
+    p1: { color: 'red',  hp: MAX_HP, hits: 0, misses: 0 },
+    p2: { color: 'blue', hp: MAX_HP, hits: 0, misses: 0 },
+    camOk: false,
+    camW: 0,
+    camH: 0,
+    pct: 0,
+    lastShot: 0,
+    slow: false
+  };
+
+  /* ============ قياس نسبة اللون جوه المربع ============ */
+  function measure() {
+    var vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return -1;
+
+    var sr = stage.getBoundingClientRect();
+    var rr = reticle.getBoundingClientRect();
+    var W = sr.width, H = sr.height;
+    if (!W || !H) return -1;
+
+    // الكاميرا معروضة object-fit: cover — نحسب نفس القص
+    var scale = Math.max(W / vw, H / vh);
+    var offX = (W - vw * scale) * 0.5;
+    var offY = (H - vh * scale) * 0.5;
+
+    var sx = (rr.left - sr.left - offX) / scale;
+    var sy = (rr.top - sr.top - offY) / scale;
+    var sw = rr.width / scale;
+    var sh = rr.height / scale;
+
+    if (sx < 0) { sw += sx; sx = 0; }
+    if (sy < 0) { sh += sy; sy = 0; }
+    if (sx + sw > vw) sw = vw - sx;
+    if (sy + sh > vh) sh = vh - sy;
+    if (sw <= 1 || sh <= 1) return -1;
+
+    dctx.drawImage(video, sx, sy, sw, sh, 0, 0, DET, DET);
+    var px = dctx.getImageData(0, 0, DET, DET).data;
+
+    var target = COLORS[state.color];
+    var hue = target.hue, tol = target.tol;
+    var matched = 0;
+    var n = px.length;
+
+    for (var i = 0; i < n; i += 4) {
+      var r = px[i], g = px[i + 1], b = px[i + 2];
+      var mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      if (mx < 48) continue;                      // غامق
+      var mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      var d = mx - mn;
+      if (d * 100 < mx * 32) continue;            // مش مشبع
+      var h;
+      if (mx === r) { h = 60 * (g - b) / d; if (h < 0) h += 360; }
+      else if (mx === g) { h = 60 * ((b - r) / d + 2); }
+      else { h = 60 * ((r - g) / d + 4); }
+      var dh = h - hue; if (dh < 0) dh = -dh; if (dh > 180) dh = 360 - dh;
+      if (dh <= tol) matched++;
+    }
+    return matched * 100 / (DET * DET);
+  }
+
+  /* ============ عدّ الفريمات ============ */
+  var frames = 0, fpsT0 = 0, fpsVal = 0, lowStreak = 0;
+  function loop(t) {
+    if (!fpsT0) fpsT0 = t;
+    frames++;
+    var dt = t - fpsT0;
+    if (dt >= 500) {
+      fpsVal = Math.round(frames * 1000 / dt);
+      fpsEl.textContent = fpsVal;
+      frames = 0;
+      fpsT0 = t;
+      adapt();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // لو الفريمات واقعة، نقلل شغلنا للحد الأدنى
+  function adapt() {
+    if (state.phase !== 'play') return;
+    if (fpsVal && fpsVal < 24) lowStreak++; else lowStreak = 0;
+    if (lowStreak >= 4 && !state.slow) {
+      state.slow = true;
+      stage.className = 'slow';
+      restartDetect(DET_INTERVAL_SLOW);
+      renderChip();
+    }
+  }
+
+  /* ============ العيّنات ============ */
+  var detTimer = 0;
+  function restartDetect(ms) {
+    if (detTimer) clearInterval(detTimer);
+    detTimer = setInterval(detectTick, ms);
+  }
+
+  function detectTick() {
+    if (!state.camOk) return;
+    var t0 = performance.now();
+    var p = measure();
+    if (p >= 0) {
+      state.pct = p;
+      boxPct.textContent = p.toFixed(1) + '%';
+    }
+    msEl.textContent = (performance.now() - t0).toFixed(1);
+  }
+
+  /* ============ معلومات الجهاز ============ */
+  var gpuName = '?';
+  function readGpu() {
+    try {
+      var c = document.createElement('canvas');
+      var gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) { gpuName = 'بدون WebGL'; return; }
+      var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      gpuName = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+      var lose = gl.getExtension('WEBGL_lose_context');
+      if (lose) lose.loseContext();
+    } catch (e) { gpuName = '؟'; }
+  }
+
+  function isSoftwareGpu() {
+    return /swiftshader|software|llvmpipe|basic render/i.test(gpuName);
+  }
+
+  function renderChip() {
+    var dpr = window.devicePixelRatio || 1;
+    var cam = state.camW ? (state.camW + 'x' + state.camH) : 'cam?';
+    var gpu = gpuName === '؟' ? 'gpu?' : (gpuName === 'بدون WebGL' ? 'no-webgl' : gpuName);
+    var txt = gpu + ' · dpr ' + dpr.toFixed(1) + ' · ' + cam + ' · ' + fpsVal + 'fps' +
+              (state.slow ? ' · slow' : '');
+    gpuChip.textContent = txt;
+    gpuChip.title = txt;
+    gpuChip.className = isSoftwareGpu() ? 'chip soft' : 'chip';
+  }
+
+  /* ============ رسم الواجهة ============ */
+  function heartsHtml(hp, color) {
+    var html = '';
+    for (var i = 0; i < MAX_HP; i++) {
+      html += '<span class="heart' + (i < hp ? '' : ' off') + '">&#9829;</span>';
+    }
+    return html;
+  }
+
+  function renderSolo() {
+    heartsEl.innerHTML = heartsHtml(state.hp);
+    heartsEl.style.setProperty('--heart', COLORS[state.color].css);
+  }
+
+  function renderDuel() {
+    hearts1.innerHTML = heartsHtml(state.p1.hp);
+    hearts2.innerHTML = heartsHtml(state.p2.hp);
+    hearts1.style.setProperty('--heart', COLORS[state.p1.color].css);
+    hearts2.style.setProperty('--heart', COLORS[state.p2.color].css);
+    pchip1.className = 'pchip' + (state.turn === 1 ? ' on' : '');
+    pchip2.className = 'pchip' + (state.turn === 2 ? ' on' : '');
+  }
+
+  function renderTurn() {
+    if (state.mode !== 'duel' || state.phase !== 'play') { turnEl.className = 'turn hidden'; return; }
+    var t = COLORS[state.color];
+    turnEl.innerHTML = 'دور اللاعب ' + state.turn + ' · صوّر ' +
+      '<i style="background:' + t.css + '"></i>' + t.ar;
+    turnEl.className = 'turn';
+  }
+
+  function renderColors() {
+    var html = '';
+    for (var i = 0; i < ORDER.length; i++) {
+      var k = ORDER[i], c = COLORS[k];
+      html += '<button class="swatch' + (state.color === k ? ' on' : '') + '" data-c="' + k + '" type="button">' +
+              '<i style="background:' + c.css + '"></i>' + c.ar + '</button>';
+    }
+    colorPick.innerHTML = html;
+
+    var h1 = '', h2 = '';
+    for (var j = 0; j < ORDER.length; j++) {
+      var k1 = ORDER[j], c1 = COLORS[k1];
+      h1 += '<button class="swatch' + (state.p1.color === k1 ? ' on' : '') + '" data-p="1" data-c="' + k1 + '" type="button">' +
+            '<i style="background:' + c1.css + '"></i>' + c1.ar + '</button>';
+      h2 += '<button class="swatch' + (state.p2.color === k1 ? ' on' : '') + '" data-p="2" data-c="' + k1 + '" type="button">' +
+            '<i style="background:' + c1.css + '"></i>' + c1.ar + '</button>';
+    }
+    pick1.innerHTML = h1;
+    pick2.innerHTML = h2;
+
+    colorTag.innerHTML = '<i style="background:' + COLORS[state.color].css + '"></i>الهدف: ' + COLORS[state.color].ar;
+    reticle.style.borderColor = 'rgba(255,255,255,.22)';
+    if (state.mode === 'duel') { renderDuel(); renderTurn(); } else { renderSolo(); }
+  }
+
+  var toastTimer = 0;
+  function toast(text, kind) {
+    toastEl.textContent = text;
+    toastEl.className = 'toast show ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = 'toast ' + (kind || ''); }, 1100);
+  }
+
+  function flash(kind) {
+    reticle.className = kind;
+    setTimeout(function () { reticle.className = ''; }, 220);
+  }
+
+  /* ============ اللعب ============ */
+  function applyTurn() {
+    state.color = state.turn === 1 ? state.p2.color : state.p1.color;
+    renderColors();
+  }
+
+  function shoot() {
+    if (state.phase !== 'play' || !state.camOk) return;
+    if (state.mode === 'net') {
+      if (window.__netShoot) window.__netShoot();
+      return;
+    }
+    var now = performance.now();
+    if (now - state.lastShot < SHOT_GAP) return;
+    state.lastShot = now;
+
+    var p = measure();
+    if (p < 0) p = 0;
+    state.pct = p;
+    boxPct.textContent = p.toFixed(1) + '%';
+
+    if (state.mode === 'duel') {
+      var shooter = state.turn === 1 ? state.p1 : state.p2;
+      var defender = state.turn === 1 ? state.p2 : state.p1;
+      var defNum = state.turn === 1 ? 2 : 1;
+      if (p >= THRESHOLD) {
+        defender.hp--;
+        shooter.hits++;
+        renderDuel();
+        flash('hit');
+        toast('إصابة! اللاعب ' + defNum + ' خسر قلب', 'hit');
+        if (defender.hp <= 0) { endGame('اللاعب ' + state.turn + ' كسب!'); return; }
+      } else {
+        shooter.misses++;
+        flash('miss');
+        toast('ضايعة', 'miss');
+      }
+      state.turn = defNum;
+      applyTurn();
+      return;
+    }
+
+    if (p >= THRESHOLD) {
+      state.hp--;
+      state.hits++;
+      renderSolo();
+      flash('hit');
+      toast('إصابة!', 'hit');
+      if (state.hp <= 0) endGame('كسبت!');
+    } else {
+      state.misses++;
+      flash('miss');
+      toast('ضايعة', 'miss');
+    }
+  }
+
+  function shotsWord(n) {
+    if (n === 1) return 'طلقة واحدة';
+    if (n === 2) return 'طلقتين';
+    if (n >= 3 && n <= 10) return n + ' طلقات';
+    return n + ' طلقة';
+  }
+
+  function endGame(title) {
+    state.phase = 'end';
+    endTitle.textContent = title;
+    if (state.mode === 'duel') {
+      endStats.innerHTML =
+        'اللاعب 1: إصابات ' + state.p1.hits + ' · ضايعة ' + state.p1.misses + '<br>' +
+        'اللاعب 2: إصابات ' + state.p2.hits + ' · ضايعة ' + state.p2.misses;
+    } else {
+      endStats.innerHTML = 'الخصم خلص في ' + shotsWord(state.hits + state.misses) + '<br>' +
+                           'إصابات: ' + state.hits + ' · ضايعة: ' + state.misses;
+    }
+    turnEl.className = 'turn hidden';
+    endScreen.className = 'screen';
+  }
+
+  function startGame() {
+    if (!state.camOk) {
+      camMsg.textContent = 'استنى الكاميرا تشتغل…';
+      startCamera();
+      return;
+    }
+    state.phase = 'play';
+    state.hp = MAX_HP;
+    state.hits = 0;
+    state.misses = 0;
+    state.p1 = { color: state.p1.color, hp: MAX_HP, hits: 0, misses: 0 };
+    state.p2 = { color: state.p2.color, hp: MAX_HP, hits: 0, misses: 0 };
+    state.turn = 1;
+    state.slow = false;
+    stage.className = '';
+    restartDetect(DET_INTERVAL);
+
+    if (state.mode === 'net') {
+      soloHud.className = 'side hidden';
+      duelHud.className = 'duel hidden';
+      var nh = $('netHud');
+      if (nh) nh.className = 'net-hud';
+    } else if (state.mode === 'duel') {
+      soloHud.className = 'side hidden';
+      duelHud.className = 'duel';
+      applyTurn();
+    } else {
+      soloHud.className = 'side';
+      duelHud.className = 'duel hidden';
+      renderSolo();
+      renderTurn();
+    }
+    startScreen.className = 'screen hidden';
+    endScreen.className = 'screen hidden';
+  }
+
+  function backToStart() {
+    state.phase = 'start';
+    endScreen.className = 'screen hidden';
+    startScreen.className = 'screen';
+    turnEl.className = 'turn hidden';
+  }
+
+  function setMode(m) {
+    state.mode = m;
+    var btns = document.querySelectorAll('.mode[data-mode]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = 'mode' + (btns[i].getAttribute('data-mode') === m ? ' on' : '');
+    }
+    soloPick.className = m === 'duel' ? 'hidden' : '';
+    duelPick.className = m === 'duel' ? '' : 'hidden';
+    if (m === 'duel') { state.color = state.p2.color; }
+    var nsEl = $('netScreen');
+    if (m === 'net' && nsEl) {
+      startScreen.className = 'screen hidden';
+      nsEl.className = 'screen';
+    } else {
+      if (nsEl) nsEl.className = 'screen hidden';
+      startScreen.className = 'screen';
+    }
+    renderColors();
+  }
+
+  /* ============ الكاميرا ============ */
+  function attach(stream) {
+    var old = video.srcObject;
+    if (old && old !== stream && old.getTracks) {
+      old.getTracks().forEach(function (t) { t.stop(); });
+    }
+    video.srcObject = stream;
+    var p = video.play();
+    if (p && p.catch) p.catch(function () {});
+    state.camOk = true;
+    state.camW = video.videoWidth;
+    state.camH = video.videoHeight;
+    camMsg.textContent = '';
+  }
+
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camMsg.textContent = 'المتصفح مش بيدعم الكاميرا';
+      return;
+    }
+    camMsg.textContent = '';
+    var md = navigator.mediaDevices;
+
+    md.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: CAM_W },
+        height: { ideal: CAM_H },
+        frameRate: { ideal: CAM_FPS }
+      }
+    }).then(function (stream) {
+      attach(stream);
+      // لو الجهاز رجّع دقة كبيرة، نحاول نجيب أصغر (أرخص في الفك والكومبوزيت)
+      if (video.videoWidth > 480) {
+        return md.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { max: CAM_W }, height: { max: CAM_H }, frameRate: { ideal: CAM_FPS }
+          }
+        }).then(function (small) {
+          attach(small);
+        }).catch(function () { /* نكمل بالدقة الكبيرة */ });
+      }
+    }).then(function () {
+      renderChip();
+    }).catch(function () {
+      // محاولة أخيرة بأي كاميرا خلفية
+      md.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' } } })
+        .then(function (stream) { attach(stream); renderChip(); })
+        .catch(function (e2) {
+          state.camOk = false;
+          camMsg.textContent = 'محتاج إذن الكاميرا (' + (e2 && e2.name ? e2.name : 'خطأ') + ')';
+        });
+    });
+  }
+  window.__retryCamera = startCamera;
+
+  /* ============ ربط الأحداث ============ */
+  colorPick.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.swatch') : null;
+    if (!b) return;
+    state.color = b.getAttribute('data-c');
+    renderColors();
+  });
+
+  function pickHandler(e) {
+    var b = e.target.closest ? e.target.closest('.swatch') : null;
+    if (!b) return;
+    var who = b.getAttribute('data-p');
+    var c = b.getAttribute('data-c');
+    if (who === '1') {
+      state.p1.color = c;
+      if (state.p2.color === c) state.p2.color = firstOther(c);
+    } else {
+      state.p2.color = c;
+      if (state.p1.color === c) state.p1.color = firstOther(c);
+    }
+    state.color = state.p2.color;
+    renderColors();
+  }
+  pick1.addEventListener('click', pickHandler);
+  pick2.addEventListener('click', pickHandler);
+
+  function firstOther(c) {
+    for (var i = 0; i < ORDER.length; i++) if (ORDER[i] !== c) return ORDER[i];
+    return c;
+  }
+
+  var modeBtns = document.querySelectorAll('.mode[data-mode]');
+  for (var i = 0; i < modeBtns.length; i++) {
+    modeBtns[i].addEventListener('click', function () {
+      setMode(this.getAttribute('data-mode'));
+    });
+  }
+
+  startBtn.addEventListener('click', startGame);
+  againBtn.addEventListener('click', startGame);
+  changeColorBtn.addEventListener('click', backToStart);
+  shootBtn.addEventListener('click', shoot);
+
+  video.addEventListener('loadedmetadata', function () {
+    state.camOk = true;
+    state.camW = video.videoWidth;
+    state.camH = video.videoHeight;
+    renderChip();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    var s = video.srcObject;
+    var live = s && s.getVideoTracks && s.getVideoTracks().length > 0 && s.getVideoTracks()[0].readyState === 'live';
+    if (!live) startCamera();
+  });
+
+  /* ============ تشغيل ============ */
+  renderColors();
+  renderChip();
+  // فحص كارت الرسوميات بعد ما اللعبة تستقر (تكوين WebGL بياخد لحظة على الأجهزة الضعيفة)
+  setTimeout(function () { readGpu(); renderChip(); }, 1800);
+  startCamera();
+  restartDetect(DET_INTERVAL);
+  requestAnimationFrame(loop);
+  setInterval(renderChip, 2000);
+
+  // للتشخيص والاختبار الآلي
+  window.__lt = {
+    state: state,
+    measure: measure,
+    shoot: shoot,
+    setMode: setMode,
+    start: startGame,
+    fps: function () { return fpsVal; },
+    gpu: function () { return gpuName; },
+    threshold: THRESHOLD
+  };
+})();
+
+</script>
+
+<script>
+(function(){
+  if (location.protocol !== 'file:') return;
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      var lt = window.__lt;
+      if (lt && lt.state.camOk) return;
+      var el = document.getElementById('camMsg');
+      if (el) el.textContent = 'كروم بيمنع الكاميرا للملفات المفتوحة من التخزين. افتح اللعبة من لينك https (مش file://) وهتشتغل.';
+    }, 2500);
+  });
+})();
+</script>
+</body>
+</html>
