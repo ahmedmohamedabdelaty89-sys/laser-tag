@@ -1,5 +1,5 @@
 /* ليزر تاج — offline shell */
-const CACHE = 'lasertag-v20';
+const CACHE = 'lasertag-v26';
 const FILES = [
   "./index.html",
   "./manifest.webmanifest",
