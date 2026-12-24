@@ -204,11 +204,57 @@ button.ghost{
 .net-msg.ok{color:#8affb0;}
 button.primary.dim{opacity:.45;}
 
+/* ===== الوضع الخفيف: مفيش ظلال ولا تدرجات ولا حركات ===== */
+body.lite *{
+  box-shadow:none !important;text-shadow:none !important;filter:none !important;
+  backdrop-filter:none !important;transition:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body.lite{background:#000;}
+body.lite .screen{background:#05060a;}
+body.lite #cam{will-change:auto;transform:none;}
+body.lite #shootBtn{
+  background:#c8110b;border:2px solid #fff;
+  box-shadow:none;
+}
+body.lite .chip{background:#111;border-color:#2a2f3a;color:#9aa3b2;}
+body.lite .tag, body.lite .pchip, body.lite #stats, body.lite .toast, body.lite .turn{
+  background:#0d1017;border-color:#2a2f3a;
+}
+body.lite #reticle{border:2px solid #fff;border-radius:6px;}
+body.lite #reticle .c{border-width:3px;border-radius:0;}
+body.lite #boxPct{background:#000;border-radius:6px;}
+body.lite .swatch{border-radius:8px;}
+body.lite .heart{color:#ff3b30;}
+body.lite button.primary{background:#e9edf5;color:#0a0b10;}
+button.ghost.on{border-color:#7dffa4;color:#7dffa4;}
+
+/* ===== مؤثرات الوضع الجميل ===== */
+.flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s;}
+.flash.hit{background:radial-gradient(circle at 50% 50%,rgba(46,209,88,.45),rgba(46,209,88,0) 70%);opacity:1;}
+.flash.miss{background:radial-gradient(circle at 50% 50%,rgba(255,59,48,.42),rgba(255,59,48,0) 70%);opacity:1;}
+@keyframes shakeK{0%{transform:translate(0,0)}25%{transform:translate(-6px,3px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}100%{transform:translate(0,0)}}
+#stage.shake{animation:shakeK .26s ease-in-out;}
+@keyframes popK{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}}
+.hearts.pop{animation:popK .26s ease-out;}
+body.lite .flash{display:none;}
+
+body.nice h1{font-size:46px;}
+body.nice #shootBtn{width:106px;height:106px;font-size:22px;
+  background:radial-gradient(circle at 50% 32%,#ff6f66,#b60d07 72%);
+  box-shadow:0 10px 30px rgba(255,45,85,.45);}
+body.nice .swatch.on{box-shadow:0 0 0 2px #fff,0 0 18px rgba(255,255,255,.35);}
+body.nice .toast{font-size:20px;padding:7px 18px;}
+body.nice .heart{font-size:24px;}
+body.nice #reticle{box-shadow:0 0 0 1px rgba(255,255,255,.10) inset;}
+body.nice .screen{background:linear-gradient(180deg,rgba(5,6,10,.82),rgba(5,6,10,.97));}
+
 </style>
 </head>
 <body>
 <div id="stage">
   <video id="cam" autoplay playsinline muted></video>
+  <div id="flash" class="flash"></div>
 
   <div id="reticle" aria-hidden="true">
     <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
@@ -261,6 +307,7 @@ button.primary.dim{opacity:.45;}
       </div>
 
       <button id="startBtn" type="button" class="primary">ابدأ اللعب</button>
+      <button id="liteBtn" type="button" class="ghost">الوضع الخفيف: مقفول</button>
       <p id="camMsg" class="cam-msg"></p>
       <button id="retryCam" type="button" class="ghost hidden">جرّب الكاميرا تاني</button>
       <p class="credit">من صنع: أحمد محمد عبد العاطي</p>
@@ -283,8 +330,11 @@ button.primary.dim{opacity:.45;}
   /* ============ إعدادات ============ */
   var CAM_W = 320, CAM_H = 240;     // دقة الكاميرا المطلوبة
   var CAM_FPS = 20;                 // أعلى فريمات نافعة من الكاميرا
-  var DET = 84;                     // كانفس المعالجة (84×84 = 7056 بكسل)
+  var DET_NORMAL = 84;              // كانفس المعالجة في الوضع العادي
+  var DET_LITE = 64;                // أصغر في الوضع الخفيف
+  var DET = DET_NORMAL;
   var DET_INTERVAL = 100;           // 10 عينات في الثانية
+  var DET_INTERVAL_LITE = 200;      // 5 عينات في الوضع الخفيف
   var DET_INTERVAL_SLOW = 400;      // لو الجهاز تعبان
   var THRESHOLD = 5;                // نسبة اللون اللي تعتبر إصابة (%)
   var MAX_HP = 3;
@@ -306,6 +356,7 @@ button.primary.dim{opacity:.45;}
   var camMsg = $('camMsg'), colorTag = $('colorTag'), endTitle = $('endTitle'), endStats = $('endStats');
   var shootBtn = $('shootBtn'), startBtn = $('startBtn'), againBtn = $('againBtn');
   var changeColorBtn = $('changeColorBtn'), gpuChip = $('gpuChip'), retryCam = $('retryCam');
+  var liteBtn = $('liteBtn');
   var soloHud = $('soloHud'), duelHud = $('duelHud'), turnEl = $('turn');
   var hearts1 = $('hearts1'), hearts2 = $('hearts2'), pchip1 = $('pchip1'), pchip2 = $('pchip2');
   var soloPick = $('soloPick'), duelPick = $('duelPick'), pick1 = $('pick1'), pick2 = $('pick2');
@@ -330,8 +381,127 @@ button.primary.dim{opacity:.45;}
     camH: 0,
     pct: 0,
     lastShot: 0,
-    slow: false
+    slow: false,
+    lite: false,
+    quality: 'std'          // lite | std | nice
   };
+
+  /* ============ الأوضاع: خفيف / عادي / جميل ============ */
+  var Q = {
+    lite: { det: DET_LITE, interval: DET_INTERVAL_LITE, camW: 240, camH: 180, camFps: 15, sound: false, fx: false, cls: 'lite' },
+    std:  { det: DET_NORMAL, interval: DET_INTERVAL, camW: CAM_W, camH: CAM_H, camFps: CAM_FPS, sound: false, fx: false, cls: '' },
+    nice: { det: 96, interval: 100, camW: 640, camH: 480, camFps: 30, sound: true, fx: true, cls: 'nice' }
+  };
+
+  function pickQualityFor(dm, hc, w, h, ua) {
+    var small = Math.min(w || 999, h || 999) <= 560;
+    if (dm && dm <= 2) return 'lite';
+    if (hc && hc <= 4 && small) return 'lite';
+    if (/SM-J260|Android 8\.|; Go\)/i.test(ua || '')) return 'lite';
+    var wide = Math.min(w || 0, h || 0) >= 360 && Math.max(w || 0, h || 0) >= 700;
+    if (hc >= 8 && dm >= 3 && wide) return 'nice';
+    return 'std';
+  }
+
+  function deviceLooksWeak() {
+    var dm = navigator.deviceMemory || 0;
+    var hc = navigator.hardwareConcurrency || 0;
+    var ua = navigator.userAgent || '';
+    var small = Math.min(screen.width || 999, screen.height || 999) <= 560;
+    if (dm && dm <= 2) return true;
+    if (hc && hc <= 4 && small) return true;
+    if (/SM-J260|Android 8\.|; Go\)/i.test(ua)) return true;
+    return false;
+  }
+
+  function deviceLooksStrong() {
+    var hc = navigator.hardwareConcurrency || 0;
+    var dm = navigator.deviceMemory || 0;
+    var wide = Math.min(screen.width || 0, screen.height || 0) >= 360 && Math.max(screen.width || 0, screen.height || 0) >= 700;
+    return hc >= 8 && dm >= 3 && wide;
+  }
+
+  function pickQuality() {
+    return pickQualityFor(navigator.deviceMemory || 0, navigator.hardwareConcurrency || 0,
+      screen.width, screen.height, navigator.userAgent || '');
+  }
+
+  function applyQuality(q, auto) {
+    if (!Q[q]) q = 'std';
+    state.quality = q;
+    state.lite = (q === 'lite');
+    var cfg = Q[q];
+    document.body.className = cfg.cls;
+    DET = cfg.det;
+    det.width = det.height = DET;
+    restartDetect(cfg.interval);
+    if (liteBtn) {
+      var names = { lite: 'خفيف', std: 'عادي', nice: 'جميل' };
+      liteBtn.textContent = 'الوضع: ' + names[q] + ' (دوس تغيير)';
+      liteBtn.className = 'ghost' + (q === 'lite' ? ' on' : '');
+    }
+    try { localStorage.setItem('lt_q', q); } catch (e) {}
+    if (auto) toast('الوضع ' + ({ lite: 'الخفيف', std: 'العادي', nice: 'الجميل' })[q] + ' اشتغل', 'hit');
+    if (state.camOk) startCamera();   // نعيد طلب الكاميرا بالدقة المناسبة
+    renderChip();
+  }
+
+  function cycleQuality() {
+    var order = ['lite', 'std', 'nice'];
+    var i = order.indexOf(state.quality);
+    applyQuality(order[(i + 1) % order.length], false);
+  }
+
+  function initQuality() {
+    var saved = null;
+    try { saved = localStorage.getItem('lt_q'); } catch (e) {}
+    applyQuality(saved && Q[saved] ? saved : pickQuality(), false);
+  }
+
+  /* ============ الصوت (مولّد، مفيش ملفات) ============ */
+  var actx = null;
+  function ensureAudio() {
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+  }
+  function tone(freq, dur, type, vol) {
+    if (!actx) return;
+    try {
+      var o = actx.createOscillator(), gn = actx.createGain();
+      o.type = type || 'square';
+      o.frequency.value = freq;
+      gn.gain.value = vol || 0.08;
+      gn.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+      o.connect(gn); gn.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    } catch (e) {}
+  }
+  function sndHit() { ensureAudio(); tone(880, 0.09, 'square', 0.10); setTimeout(function () { tone(1320, 0.12, 'square', 0.09); }, 80); }
+  function sndMiss() { ensureAudio(); tone(190, 0.18, 'sawtooth', 0.07); }
+
+  /* ============ مؤثرات الإصابة (الوضع الجميل) ============ */
+  var flashEl = null;
+  function fxFlash(kind) {
+    if (Q[state.quality].fx === false) return;
+    if (!flashEl) { flashEl = document.getElementById('flash'); }
+    if (!flashEl) return;
+    flashEl.className = 'flash ' + (kind === 'hit' ? 'hit' : 'miss');
+    setTimeout(function () { flashEl.className = 'flash'; }, 220);
+  }
+  function fxShake() {
+    if (!Q[state.quality].fx) return;
+    stage.className = (state.quality === 'lite' ? '' : '') + ' shake';
+    setTimeout(function () { stage.className = ''; }, 260);
+  }
+  function fxHp() {
+    if (!Q[state.quality].fx) return;
+    var el = document.getElementById('hearts');
+    if (!el) return;
+    el.className = 'hearts pop';
+    setTimeout(function () { el.className = 'hearts'; }, 260);
+  }
 
   /* ============ قياس نسبة اللون جوه المربع ============ */
   function measure() {
@@ -409,6 +579,7 @@ button.primary.dim{opacity:.45;}
       stage.className = 'slow';
       restartDetect(DET_INTERVAL_SLOW);
       renderChip();
+      if (state.quality !== 'lite') applyQuality('lite', true);   // الجهاز مش لاحق → خفيف أوتوماتيك
     }
   }
 
@@ -453,7 +624,7 @@ button.primary.dim{opacity:.45;}
     var cam = state.camW ? (state.camW + 'x' + state.camH) : 'cam?';
     var gpu = gpuName === '؟' ? 'gpu?' : (gpuName === 'بدون WebGL' ? 'no-webgl' : gpuName);
     var txt = gpu + ' · dpr ' + dpr.toFixed(1) + ' · ' + cam + ' · ' + fpsVal + 'fps' +
-              (state.slow ? ' · slow' : '');
+              (state.lite ? ' · lite' : '') + (state.slow ? ' · slow' : '');
     gpuChip.textContent = txt;
     gpuChip.title = txt;
     gpuChip.className = isSoftwareGpu() ? 'chip soft' : 'chip';
@@ -558,11 +729,15 @@ button.primary.dim{opacity:.45;}
         shooter.hits++;
         renderDuel();
         flash('hit');
+        fxFlash('hit'); fxShake(); fxHp();
+        if (Q[state.quality].sound) sndHit();
         toast('إصابة! اللاعب ' + defNum + ' خسر قلب', 'hit');
         if (defender.hp <= 0) { endGame('اللاعب ' + state.turn + ' كسب!'); return; }
       } else {
         shooter.misses++;
         flash('miss');
+        fxFlash('miss');
+        if (Q[state.quality].sound) sndMiss();
         toast('ضايعة', 'miss');
       }
       state.turn = defNum;
@@ -575,11 +750,15 @@ button.primary.dim{opacity:.45;}
       state.hits++;
       renderSolo();
       flash('hit');
+      fxFlash('hit'); fxShake(); fxHp();
+      if (Q[state.quality].sound) sndHit();
       toast('إصابة!', 'hit');
       if (state.hp <= 0) endGame('كسبت!');
     } else {
       state.misses++;
       flash('miss');
+      fxFlash('miss');
+      if (Q[state.quality].sound) sndMiss();
       toast('ضايعة', 'miss');
     }
   }
@@ -607,6 +786,7 @@ button.primary.dim{opacity:.45;}
   }
 
   function startGame() {
+    if (Q[state.quality].sound) ensureAudio();
     if (!state.camOk) {
       camMsg.textContent = 'استنى الكاميرا تشتغل…';
       startCamera();
@@ -718,23 +898,24 @@ button.primary.dim{opacity:.45;}
     camMsg.textContent = '';
     var md = navigator.mediaDevices;
 
+    var cfg = Q[state.quality] || Q.std;
     md.getUserMedia({
       audio: false,
       video: {
         facingMode: { ideal: 'environment' },
-        width: { ideal: CAM_W },
-        height: { ideal: CAM_H },
-        frameRate: { ideal: CAM_FPS }
+        width: { ideal: cfg.camW },
+        height: { ideal: cfg.camH },
+        frameRate: { ideal: cfg.camFps }
       }
     }).then(function (stream) {
       attach(stream);
       // لو الجهاز رجّع دقة كبيرة، نحاول نجيب أصغر (أرخص في الفك والكومبوزيت)
-      if (video.videoWidth > 480) {
+      if (state.quality !== 'nice' && video.videoWidth > 480) {
         return md.getUserMedia({
           audio: false,
           video: {
             facingMode: { ideal: 'environment' },
-            width: { max: CAM_W }, height: { max: CAM_H }, frameRate: { ideal: CAM_FPS }
+            width: { max: cfg.camW }, height: { max: cfg.camH }, frameRate: { ideal: cfg.camFps }
           }
         }).then(function (small) {
           attach(small);
@@ -797,6 +978,7 @@ button.primary.dim{opacity:.45;}
   changeColorBtn.addEventListener('click', backToStart);
   shootBtn.addEventListener('click', shoot);
   if (retryCam) retryCam.addEventListener('click', startCamera);
+  if (liteBtn) liteBtn.addEventListener('click', cycleQuality);
 
   video.addEventListener('loadedmetadata', function () {
     state.camOk = true;
@@ -813,10 +995,11 @@ button.primary.dim{opacity:.45;}
   });
 
   /* ============ تشغيل ============ */
+  initQuality();
   renderColors();
   renderChip();
   // فحص كارت الرسوميات بعد ما اللعبة تستقر (تكوين WebGL بياخد لحظة على الأجهزة الضعيفة)
-  setTimeout(function () { readGpu(); renderChip(); }, 1800);
+  setTimeout(function () { if (state.quality !== 'lite') readGpu(); renderChip(); }, 1800);
   startCamera();
   restartDetect(DET_INTERVAL);
   requestAnimationFrame(loop);
@@ -831,7 +1014,11 @@ button.primary.dim{opacity:.45;}
     start: startGame,
     fps: function () { return fpsVal; },
     gpu: function () { return gpuName; },
-    threshold: THRESHOLD
+    threshold: THRESHOLD,
+    detSize: function () { return DET; },
+    setQuality: function (q) { applyQuality(q, false); },
+    quality: function () { return state.quality; },
+    pickFor: function (dm, hc, w, h, ua) { return pickQualityFor(dm, hc, w, h, ua); }
   };
 })();
 
