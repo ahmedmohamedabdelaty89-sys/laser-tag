@@ -81,9 +81,9 @@ html,body{
 .chip.soft{color:#ffb4ae;border-color:rgba(255,59,48,.35);}
 
 /* اختيار الوضع */
-.modes{display:flex;gap:8px;margin:0 0 18px;}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;}
 .mode{
-  flex:1;padding:11px 6px;border-radius:12px;font-family:inherit;font-size:12.5px;font-weight:700;
+  flex:1 1 30%;padding:11px 4px;border-radius:12px;font-family:inherit;font-size:12.5px;font-weight:700;
   background:rgba(255,255,255,.05);border:1px solid var(--line);color:#cfd6e2;
 }
 .mode.on{background:#fff;color:#0a0b10;border-color:#fff;}
@@ -221,8 +221,8 @@ body.lite .chip{background:#111;border-color:#2a2f3a;color:#9aa3b2;}
 body.lite .tag, body.lite .pchip, body.lite #stats, body.lite .toast, body.lite .turn{
   background:#0d1017;border-color:#2a2f3a;
 }
-body.lite #reticle{border:2px solid #fff;border-radius:6px;}
-body.lite #reticle .c{border-width:3px;border-radius:0;}
+body.lite #reticle{border:2px solid #fff;}
+body.lite #reticle .c{opacity:.95;}
 body.lite #boxPct{background:#000;border-radius:6px;}
 body.lite .swatch{border-radius:8px;}
 body.lite .heart{color:#ff3b30;}
@@ -274,12 +274,73 @@ button.found:active{background:#1e2b3d;}
 #sim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b0f16;display:none;}
 #sim.on{display:block;}
 
+/* عالم 3D */
+#view3d{position:absolute;inset:0;width:100%;height:100%;display:none;background:#0a0d12;touch-action:none;}
+#view3d.on{display:block;}
+#walk3d{
+  position:absolute;right:18px;bottom:140px;width:76px;height:76px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);color:#e8ecf4;
+  font-family:inherit;font-size:14px;font-weight:800;display:none;
+}
+#walk3d.on{display:block;}
+#walk3d:active{background:rgba(255,255,255,.25);}
+
+/* ================= v4: نتيجة ووقت ومؤثرات ================= */
+#hud2{position:absolute;left:0;right:0;top:46px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;}
+#timerBox{font-size:11px;color:#dfe6f2;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:99px;padding:3px 12px;display:flex;align-items:baseline;gap:4px;}
+#timerBox b{font-size:17px;color:#fff;font-variant-numeric:tabular-nums;line-height:1;}
+#timerBox span{font-size:10px;opacity:.65;}
+#timerBox.low{border-color:rgba(255,59,48,.85);background:rgba(120,10,10,.5);animation:pulse .9s infinite;}
+@keyframes pulse{50%{transform:scale(1.07);}}
+#scoreBox{font-size:11px;color:#cfd6e2;background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:99px;padding:3px 12px;display:flex;align-items:baseline;gap:5px;}
+#scoreBox b{font-size:19px;color:#fff;font-variant-numeric:tabular-nums;line-height:1;}
+#scoreBox span{font-size:10px;opacity:.65;}
+#comboBox{font-size:13px;font-weight:900;color:#0a0b10;background:#7dffa4;border-radius:99px;padding:2px 10px;}
+
+#fxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+.dmg{position:absolute;left:50%;top:44%;font-weight:900;font-size:30px;color:#7dffa4;
+  text-shadow:0 2px 12px rgba(0,0,0,.85);animation:dmgUp .8s ease-out forwards;white-space:nowrap;}
+.dmg.bad{color:#ff8d86;font-size:24px;}
+@keyframes dmgUp{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}
+  18%{opacity:1;transform:translate(-50%,-62%) scale(1.18);}
+  100%{opacity:0;transform:translate(-50%,-150%) scale(.95);}
+}
+
+/* مربع التصويب: دايرة نضيفة */
+#reticle{width:52vw;height:52vw;border:2px solid rgba(255,255,255,.30);border-radius:50%;
+  transition:border-color .12s,box-shadow .12s,transform .12s;}
+#reticle .c{position:absolute;background:#fff;border:0;border-radius:2px;width:15px;height:3px;opacity:.9;}
+#reticle .c1{top:-2px;left:50%;margin-left:-7px;}
+#reticle .c2{bottom:-2px;left:50%;margin-left:-7px;}
+#reticle .c3{left:-2px;top:50%;margin-top:-7px;width:3px;height:15px;}
+#reticle .c4{right:-2px;top:50%;margin-top:-7px;width:3px;height:15px;}
+#reticle::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+  border-radius:50%;background:rgba(255,255,255,.9);}
+#reticle.hit{border-color:#2ed158;box-shadow:0 0 26px rgba(46,209,88,.55);transform:translate(-50%,-50%) scale(1.05);}
+#reticle.miss{border-color:#ff3b30;box-shadow:0 0 26px rgba(255,59,48,.5);}
+#reticle.ready{border-color:#fff;box-shadow:0 0 18px rgba(255,255,255,.25);}
+
+/* أزرار وشاشات */
+button.primary.big{padding:19px;font-size:21px;border-radius:18px;margin-top:4px;}
+#settings{margin-top:6px;}
+#settings .ghost{margin-top:8px;}
+#endScore{font-size:58px;font-weight:900;line-height:1;margin:2px 0 4px;color:#fff;font-variant-numeric:tabular-nums;}
+#endBest{font-size:13px;color:#7dffa4;margin:0 0 16px;}
+.stats-line{font-size:13px;color:#9aa3b2;}
+h1{font-size:42px;}
+.sub{margin-bottom:18px;}
+.pick{margin:14px 0 8px;font-size:13px;color:#9aa3b2;}
+#gpuChip{display:none;}
+body.debug #gpuChip{display:block;}
+
 </style>
 </head>
 <body>
 <div id="stage">
   <video id="cam" autoplay playsinline muted></video>
   <canvas id="sim"></canvas>
+  <canvas id="view3d"></canvas>
   <div id="flash" class="flash"></div>
 
   <div id="reticle" aria-hidden="true">
@@ -299,6 +360,13 @@ button.found:active{background:#1e2b3d;}
     <div id="stats"><b id="fps">--</b> فريم/ث <i>·</i> معالجة <b id="ms">--</b> مللي</div>
   </header>
 
+  <div id="hud2">
+    <div id="timerBox"><b id="timeLeft">60</b><span>ث</span></div>
+    <div id="scoreBox"><b id="scoreVal">0</b><span>نقطة</span></div>
+    <div id="comboBox" class="hidden">×<b id="comboVal">1</b></div>
+  </div>
+  <div id="fxLayer"></div>
+
   <div id="turn" class="turn hidden"></div>
 
   <div id="toast" class="toast"></div>
@@ -312,21 +380,30 @@ button.found:active{background:#1e2b3d;}
 
   <footer id="controls">
     <div id="colorTag" class="tag"></div>
+    <button id="walk3d" type="button">امشي</button>
     <button id="shootBtn" type="button">اضرب</button>
   </footer>
 
   <section id="startScreen" class="screen">
     <div class="panel">
-      <h1>ليزر تاج</h1>
-      <p class="sub">لعبة تصويب بالكاميرا</p>
+      <h1 id="logoTitle">ليزر تاج</h1>
+      <p class="sub">صوّر · اضرب · اجمع نقاط</p>
 
-      <div class="modes">
-        <button class="mode on" data-mode="solo" type="button">لاعب واحد</button>
-        <button class="mode" data-mode="duel" type="button">لاعبين على الموبايل</button>
+      <p class="pick">العالم</p>
+      <div class="modes" id="worldRow">
+        <button class="mode on" data-world="cam" type="button">كاميرا</button>
+        <button class="mode" data-world="3d" type="button">عالم 3D</button>
+        <button class="mode" data-world="nocam" type="button">بدون كاميرا</button>
+      </div>
+
+      <p class="pick">اللاعبين</p>
+      <div class="modes" id="playersRow">
+        <button class="mode on" data-mode="solo" type="button">لوحدي</button>
+        <button class="mode" data-mode="duel" type="button">اتنين</button>
       </div>
 
       <div id="soloPick">
-        <p class="pick">اختار لون الخصم</p>
+        <p class="pick">لون الخصم</p>
         <div id="colorPick" class="pick-row"></div>
       </div>
 
@@ -337,11 +414,14 @@ button.found:active{background:#1e2b3d;}
         <div id="pick2" class="pick-row"></div>
       </div>
 
-      <button id="startBtn" type="button" class="primary">ابدأ اللعب</button>
-      <button id="liteBtn" type="button" class="ghost">الوضع الخفيف: مقفول</button>
-      <button id="camToggle" type="button" class="ghost">الكاميرا: شغالة</button>
-      <p id="camMsg" class="cam-msg"></p>
-      <button id="retryCam" type="button" class="ghost hidden">جرّب الكاميرا تاني</button>
+      <button id="startBtn" type="button" class="primary big">ابدأ</button>
+      <button id="settingsBtn" type="button" class="ghost">إعدادات</button>
+      <div id="settings" class="hidden">
+        <button id="liteBtn" type="button" class="ghost">الوضع الخفيف: مقفول</button>
+        <button id="camToggle" type="button" class="ghost">الكاميرا: شغالة</button>
+        <p id="camMsg" class="cam-msg"></p>
+        <button id="retryCam" type="button" class="ghost hidden">جرّب الكاميرا تاني</button>
+      </div>
       <p class="credit">من صنع: أحمد محمد عبد العاطي</p>
     </div>
   </section>
@@ -349,8 +429,10 @@ button.found:active{background:#1e2b3d;}
   <section id="endScreen" class="screen hidden">
     <div class="panel">
       <h2 id="endTitle">كسبت</h2>
+      <div id="endScore" class="big-score">0</div>
+      <p id="endBest" class="best-line"></p>
       <p id="endStats" class="stats-line"></p>
-      <button id="againBtn" type="button" class="primary">العب تاني</button>
+      <button id="againBtn" type="button" class="primary big">العب تاني</button>
       <button id="changeColorBtn" type="button" class="ghost">تغيير اللون</button>
     </div>
   </section>
@@ -371,6 +453,7 @@ button.found:active{background:#1e2b3d;}
   var THRESHOLD = 5;                // نسبة اللون اللي تعتبر إصابة (%)
   var MAX_HP = 3;
   var SHOT_GAP = 250;               // أقل مدة بين طلقتين (مللي)
+  var ROUND_TIME = 60;              // مدة الجولة بالثواني
 
   var COLORS = {
     red:    { ar: 'أحمر',  hue: 0,   tol: 26, css: '#ff3b30' },
@@ -391,6 +474,10 @@ button.found:active{background:#1e2b3d;}
   var liteBtn = $('liteBtn');
   var torchBtn = $('torchBtn'), brightBtn = $('brightBtn');
   var camToggle = $('camToggle'), simEl = $('sim');
+  var timeLeftEl = $('timeLeft'), timerBox = $('timerBox'), scoreValEl = $('scoreVal');
+  var comboBox = $('comboBox'), comboValEl = $('comboVal'), fxLayer = $('fxLayer');
+  var endScoreEl = $('endScore'), endBestEl = $('endBest'), hud2 = $('hud2');
+  var settingsBtn = $('settingsBtn'), settingsPanel = $('settings');
   var soloHud = $('soloHud'), duelHud = $('duelHud'), turnEl = $('turn');
   var hearts1 = $('hearts1'), hearts2 = $('hearts2'), pchip1 = $('pchip1'), pchip2 = $('pchip2');
   var soloPick = $('soloPick'), duelPick = $('duelPick'), pick1 = $('pick1'), pick2 = $('pick2');
@@ -417,6 +504,8 @@ button.found:active{background:#1e2b3d;}
     lastShot: 0,
     slow: false,
     lite: false,
+    world: 'cam',          // cam | 3d | nocam
+    score: 0, combo: 1, level: 1, timeLeft: ROUND_TIME, best: 0,
     camOff: false,         // اللعبة شغالة من غير كاميرا؟
     torch: false,          // الفلاش شغال؟
     torchOk: false,        // الكاميرا دي بتدعم الفلاش؟
@@ -426,8 +515,8 @@ button.found:active{background:#1e2b3d;}
 
   /* ============ الأوضاع: خفيف / عادي / جميل ============ */
   var Q = {
-    lite: { det: DET_LITE, interval: DET_INTERVAL_LITE, camW: 240, camH: 180, camFps: 15, sound: false, fx: false, cls: 'lite' },
-    std:  { det: DET_NORMAL, interval: DET_INTERVAL, camW: CAM_W, camH: CAM_H, camFps: CAM_FPS, sound: false, fx: false, cls: '' },
+    lite: { det: DET_LITE, interval: DET_INTERVAL_LITE, camW: 240, camH: 180, camFps: 15, sound: true, fx: false, cls: 'lite' },
+    std:  { det: DET_NORMAL, interval: DET_INTERVAL, camW: CAM_W, camH: CAM_H, camFps: CAM_FPS, sound: true, fx: true, cls: '' },
     nice: { det: 96, interval: 100, camW: 640, camH: 480, camFps: 30, sound: true, fx: true, cls: 'nice' }
   };
 
@@ -516,20 +605,39 @@ button.found:active{background:#1e2b3d;}
       o.start(); o.stop(actx.currentTime + dur);
     } catch (e) {}
   }
-  function sndHit() { ensureAudio(); tone(880, 0.09, 'square', 0.10); setTimeout(function () { tone(1320, 0.12, 'square', 0.09); }, 80); }
-  function sndMiss() { ensureAudio(); tone(190, 0.18, 'sawtooth', 0.07); }
+  function sndShot() { ensureAudio(); tone(340, 0.05, 'square', 0.06); tone(95, 0.09, 'sawtooth', 0.05); }
+  function sndHit() { ensureAudio(); tone(760, 0.07, 'square', 0.10); setTimeout(function () { tone(1180, 0.10, 'square', 0.09); }, 55); }
+  function sndMiss() { ensureAudio(); tone(150, 0.14, 'sawtooth', 0.06); }
+  function sndLevel() {
+    ensureAudio();
+    tone(520, 0.10, 'square', 0.08);
+    setTimeout(function () { tone(660, 0.10, 'square', 0.08); }, 95);
+    setTimeout(function () { tone(880, 0.16, 'square', 0.09); }, 190);
+  }
+  function sndTick() { ensureAudio(); tone(1200, 0.03, 'square', 0.035); }
+
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  function floatText(text, bad) {
+    if (!fxLayer) return;
+    var d = document.createElement('div');
+    d.className = 'dmg' + (bad ? ' bad' : '');
+    d.textContent = text;
+    fxLayer.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 840);
+  }
 
   /* ============ مؤثرات الإصابة (الوضع الجميل) ============ */
   var flashEl = null;
   function fxFlash(kind) {
-    if (Q[state.quality].fx === false) return;
+    if (state.quality === 'lite' && kind === 'miss') return;
     if (!flashEl) { flashEl = document.getElementById('flash'); }
     if (!flashEl) return;
     flashEl.className = 'flash ' + (kind === 'hit' ? 'hit' : 'miss');
     setTimeout(function () { flashEl.className = 'flash'; }, 220);
   }
   function fxShake() {
-    if (!Q[state.quality].fx) return;
+    if (state.quality === 'lite') return;
     stage.className = (state.quality === 'lite' ? '' : '') + ' shake';
     setTimeout(function () { stage.className = ''; }, 260);
   }
@@ -596,8 +704,26 @@ button.found:active{background:#1e2b3d;}
 
   /* ============ عدّ الفريمات ============ */
   var frames = 0, fpsT0 = 0, fpsVal = 0, lowStreak = 0;
+  var lastTickSec = 99;
   function loop(t) {
     if (!fpsT0) fpsT0 = t;
+    var dt = (t - (loop.prev || t)) / 1000;
+    loop.prev = t;
+    if (dt > 0.25) dt = 0.25;
+    if (state.phase === 'play' && state.mode !== 'net' && state.mode !== 'duel') {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 5.02 && state.timeLeft > 0) {
+        var sec = Math.ceil(state.timeLeft);
+        if (sec !== lastTickSec) { lastTickSec = sec; if (Q[state.quality].sound) sndTick(); }
+      }
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        renderTimer();
+        endGame('خلص الوقت');
+      } else {
+        renderTimer();
+      }
+    }
     frames++;
     var dt = t - fpsT0;
     if (dt >= 500) {
@@ -631,12 +757,14 @@ button.found:active{background:#1e2b3d;}
   }
 
   function detectTick() {
-    if (!state.camOk) return;
+    if (state.world === '3d') return;
+    if (!state.camOk && !state.camOff) return;
     var t0 = performance.now();
     var p = measure();
     if (p >= 0) {
       state.pct = p;
       boxPct.textContent = p.toFixed(1) + '%';
+      boxPct.className = p >= THRESHOLD ? 'ok' : '';
     }
     msEl.textContent = (performance.now() - t0).toFixed(1);
   }
@@ -726,6 +854,21 @@ button.found:active{background:#1e2b3d;}
     if (state.mode === 'duel') { renderDuel(); renderTurn(); } else { renderSolo(); }
   }
 
+  function renderScore() {
+    if (scoreValEl) scoreValEl.textContent = state.score;
+    if (comboBox) {
+      if (state.combo > 1) { comboBox.className = ''; comboValEl.textContent = state.combo; }
+      else comboBox.className = 'hidden';
+    }
+  }
+
+  function renderTimer() {
+    if (!timeLeftEl) return;
+    var t = Math.max(0, Math.ceil(state.timeLeft));
+    timeLeftEl.textContent = t;
+    timerBox.className = t <= 10 ? 'low' : '';
+  }
+
   var toastTimer = 0;
   function toast(text, kind) {
     toastEl.textContent = text;
@@ -735,6 +878,7 @@ button.found:active{background:#1e2b3d;}
   }
 
   function flash(kind) {
+    if (state.world === '3d') return;
     reticle.className = kind;
     setTimeout(function () { reticle.className = ''; }, 220);
   }
@@ -746,7 +890,8 @@ button.found:active{background:#1e2b3d;}
   }
 
   function shoot() {
-    if (state.phase !== 'play' || !state.camOk) return;
+    if (state.phase !== 'play') return;
+    if (!state.camOk && !state.camOff && state.world !== '3d') return;
     if (state.mode === 'net') {
       if (window.__netShoot) window.__netShoot();
       return;
@@ -754,6 +899,12 @@ button.found:active{background:#1e2b3d;}
     var now = performance.now();
     if (now - state.lastShot < SHOT_GAP) return;
     state.lastShot = now;
+    if (Q[state.quality].sound) sndShot();
+
+    if (state.world === '3d') {
+      if (window.__lt3d) window.__lt3d.shoot();
+      return;
+    }
 
     var p = measure();
     if (p < 0) p = 0;
@@ -785,22 +936,46 @@ button.found:active{background:#1e2b3d;}
       return;
     }
 
-    if (p >= THRESHOLD) {
+    soloResult(p >= THRESHOLD);
+  }
+
+  function soloResult(hit) {
+    if (hit) {
+      var gain = 100 + (state.combo - 1) * 25;
+      state.score += gain;
       state.hp--;
       state.hits++;
       renderSolo();
       flash('hit');
       fxFlash('hit'); fxShake(); fxHp();
       if (Q[state.quality].sound) sndHit();
-      toast('إصابة!', 'hit');
-      if (state.hp <= 0) endGame('كسبت!');
+      buzz(28);
+      floatText('+' + gain);
+      toast(state.combo > 1 ? 'إصابة ×' + state.combo : 'إصابة!', 'hit');
+      state.combo = Math.min(5, state.combo + 1);
+      if (state.hp <= 0) levelUp();
     } else {
+      state.combo = 1;
       state.misses++;
       flash('miss');
       fxFlash('miss');
       if (Q[state.quality].sound) sndMiss();
+      buzz(10);
+      floatText('ضايعة', true);
       toast('ضايعة', 'miss');
     }
+    renderScore();
+  }
+
+  function levelUp() {
+    state.level++;
+    state.hp = MAX_HP;
+    state.timeLeft = Math.min(99, state.timeLeft + 15);
+    renderSolo();
+    renderTimer();
+    if (Q[state.quality].sound) sndLevel();
+    buzz(60);
+    toast('مرحلة ' + state.level + '! +15 ثانية', 'hit');
   }
 
   function shotsWord(n) {
@@ -812,14 +987,26 @@ button.found:active{background:#1e2b3d;}
 
   function endGame(title) {
     state.phase = 'end';
+    if (window.__lt3d) window.__lt3d.stop();
+    if (hud2) hud2.className = 'hidden';
     endTitle.textContent = title;
     if (state.mode === 'duel') {
+      if (endScoreEl) endScoreEl.textContent = '';
+      if (endBestEl) endBestEl.textContent = '';
       endStats.innerHTML =
         'اللاعب 1: إصابات ' + state.p1.hits + ' · ضايعة ' + state.p1.misses + '<br>' +
         'اللاعب 2: إصابات ' + state.p2.hits + ' · ضايعة ' + state.p2.misses;
     } else {
-      endStats.innerHTML = 'الخصم خلص في ' + shotsWord(state.hits + state.misses) + '<br>' +
-                           'إصابات: ' + state.hits + ' · ضايعة: ' + state.misses;
+      if (endScoreEl) endScoreEl.textContent = state.score;
+      if (state.score > state.best) {
+        state.best = state.score;
+        try { localStorage.setItem('lt_best', String(state.best)); } catch (e) {}
+        if (endBestEl) endBestEl.textContent = 'أفضل نتيجة ليك!';
+      } else if (endBestEl) {
+        endBestEl.textContent = 'أفضل نتيجة: ' + state.best;
+      }
+      endStats.innerHTML = 'مرحلة ' + state.level + ' · إصابات ' + state.hits +
+                           ' · ضايعة ' + state.misses + ' · ' + shotsWord(state.hits + state.misses);
     }
     turnEl.className = 'turn hidden';
     endScreen.className = 'screen';
@@ -827,7 +1014,7 @@ button.found:active{background:#1e2b3d;}
 
   function startGame() {
     if (Q[state.quality].sound) ensureAudio();
-    if (!state.camOk && !state.camOff) {
+    if (state.world !== '3d' && !state.camOk && !state.camOff) {
       camMsg.textContent = 'استنى الكاميرا تشتغل…';
       startCamera();
       return;
@@ -840,6 +1027,15 @@ button.found:active{background:#1e2b3d;}
     state.p2 = { color: state.p2.color, hp: MAX_HP, hits: 0, misses: 0 };
     state.turn = 1;
     state.slow = false;
+    state.score = 0;
+    state.combo = 1;
+    state.level = 1;
+    state.timeLeft = ROUND_TIME;
+    lastTickSec = 99;
+    renderScore();
+    renderTimer();
+    if (hud2) hud2.className = '';
+    if (settingsPanel) settingsPanel.className = 'hidden';
     stage.className = '';
     restartDetect(DET_INTERVAL);
 
@@ -860,13 +1056,32 @@ button.found:active{background:#1e2b3d;}
     }
     startScreen.className = 'screen hidden';
     endScreen.className = 'screen hidden';
+    if (state.world === '3d' && window.__lt3d) window.__lt3d.start(state.color);
   }
 
   function backToStart() {
     state.phase = 'start';
+    if (window.__lt3d) window.__lt3d.stop();
+    if (hud2) hud2.className = 'hidden';
     endScreen.className = 'screen hidden';
     startScreen.className = 'screen';
     turnEl.className = 'turn hidden';
+  }
+
+  function setWorld(w) {
+    state.world = w;
+    var btns = document.querySelectorAll('.mode[data-world]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = 'mode' + (btns[i].getAttribute('data-world') === w ? ' on' : '');
+    }
+    if (w === '3d') {
+      setMode('solo');
+      applyCamOff(true);
+    } else if (w === 'nocam') {
+      applyCamOff(true);
+    } else {
+      applyCamOff(false);
+    }
   }
 
   function setMode(m) {
@@ -1197,6 +1412,24 @@ button.found:active{background:#1e2b3d;}
   if (torchBtn) torchBtn.addEventListener('click', toggleTorch);
   if (brightBtn) brightBtn.addEventListener('click', cycleBright);
   if (camToggle) camToggle.addEventListener('click', function () { applyCamOff(!state.camOff); });
+  var worldBtns = document.querySelectorAll('.mode[data-world]');
+  for (var wi = 0; wi < worldBtns.length; wi++) {
+    worldBtns[wi].addEventListener('click', function () { setWorld(this.getAttribute('data-world')); });
+  }
+  if (settingsBtn) settingsBtn.addEventListener('click', function () {
+    if (!settingsPanel) return;
+    settingsPanel.className = settingsPanel.className === 'hidden' ? '' : 'hidden';
+  });
+  var logoTitle = $('logoTitle');
+  if (logoTitle) {
+    var taps = 0, tapT = 0;
+    logoTitle.addEventListener('click', function () {
+      var now = Date.now();
+      if (now - tapT > 900) taps = 0;
+      tapT = now;
+      if (++taps >= 3) { document.body.className = document.body.className ? '' : 'debug'; taps = 0; }
+    });
+  }
 
   video.addEventListener('loadedmetadata', function () {
     state.camOk = true;
@@ -1215,6 +1448,7 @@ button.found:active{background:#1e2b3d;}
   });
 
   /* ============ تشغيل ============ */
+  try { state.best = parseInt(localStorage.getItem('lt_best') || '0', 10) || 0; } catch (e) { state.best = 0; }
   initQuality();
   applyBright();
   renderColors();
@@ -1247,7 +1481,614 @@ button.found:active{background:#1e2b3d;}
     probeTorch: probeTorch,
     camOff: function () { return state.camOff; },
     setCamOff: applyCamOff,
-    blob: function () { return blob; }
+    blob: function () { return blob; },
+    on3dShot: soloResult,
+    score: function () { return { score: state.score, combo: state.combo, level: state.level, timeLeft: state.timeLeft, best: state.best }; },
+    setWorld: setWorld,
+    world: function () { return state.world; }
+  };
+})();
+
+</script>
+<script>
+/* عالم 3D: ميناء وحاويات، محرك raycasting بسيط على كانفس 2D — خفيف على الأجهزة الضعيفة */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('view3d'), ctx = cv && cv.getContext('2d', { alpha: false });
+
+  var MAP = [
+    "########################",
+    "#......................#",
+    "#.1111...2222....3333..#",
+    "#.1111...2222....3333..#",
+    "#......................#",
+    "#...4444........1111...#",
+    "#...4444........1111...#",
+    "#......................#",
+    "#.2222....########.....#",
+    "#.2222....#......#.....#",
+    "#.........#......#.....#",
+    "#....3333.#......#..444#",
+    "#....3333.#......#..444#",
+    "#.........#......#.....#",
+    "#.1111....########.....#",
+    "#.1111.................#",
+    "#......................#",
+    "#..4444.....2222.......#",
+    "#..4444.....2222.......#",
+    "#......................#",
+    "#.3333...........1111..#",
+    "#.3333...........1111..#",
+    "#......................#",
+    "########################"
+  ];
+  var MH = MAP.length, MW = MAP[0].length;
+
+  var WALL = {
+    '#': '#4a4f57',
+    '1': '#a63d2b',
+    '2': '#2b5f9e',
+    '3': '#2a7d46',
+    '4': '#9c7a24'
+  };
+
+  var P = { x: 12.5, y: 16.5, yaw: Math.PI };
+  var FOV = 1.0;
+  var W = 0, H = 0, horizon = 0, depthBuf = null;
+  var running = false, raf = 0, lastT = 0, acc = 0;
+  var walk = 0, bob = 0, recoil = 0, flashT = 0;
+  var targets = [];
+  var targetColor = 'red';
+  var cols = 160;
+  var slowMode = false;
+  var frames = 0, fpsT = 0, fpsNow = 0, lowStreak = 0;
+
+  var TCOL = { red: '#ff3b30', blue: '#2f7bff', green: '#2ed158', yellow: '#ffd60a' };
+
+  function cellAt(mx, my) {
+    if (mx < 0 || my < 0 || mx >= MW || my >= MH) return '#';
+    return MAP[my].charAt(mx);
+  }
+
+  function solid(mx, my) { return cellAt(mx, my) !== '.'; }
+
+  function freeSpot() {
+    for (var i = 0; i < 400; i++) {
+      var mx = 1 + Math.floor(Math.random() * (MW - 2));
+      var my = 1 + Math.floor(Math.random() * (MH - 2));
+      if (solid(mx, my)) continue;
+      var cx = mx + 0.5, cy = my + 0.5;
+      var d = Math.hypot(cx - P.x, cy - P.y);
+      if (d < 3) continue;
+      var busy = false;
+      for (var k = 0; k < targets.length; k++) {
+        if (Math.hypot(targets[k].x - cx, targets[k].y - cy) < 1.5) { busy = true; break; }
+      }
+      if (busy) continue;
+      return { x: cx, y: cy };
+    }
+    return { x: 2.5, y: 20.5 };
+  }
+
+  function spawnTarget(color) {
+    var s = freeSpot();
+    targets.push({ x: s.x, y: s.y, color: color, alive: true });
+  }
+
+  function targetColorNow() { return targetColor; }
+
+  /* هدف مضمون قدام اللاعب أول ما يبدأ */
+  function placeAhead() {
+    if (!targets.length) return;
+    var cx = Math.cos(P.yaw), cy = Math.sin(P.yaw);
+    for (var d = 3; d <= 9; d += 1) {
+      var tx = P.x + cx * d, ty = P.y + cy * d;
+      if (solid(Math.floor(tx), Math.floor(ty))) continue;
+      var clear = true;
+      for (var k = 0.6; k < d; k += 0.4) {
+        if (solid(Math.floor(P.x + cx * k), Math.floor(P.y + cy * k))) { clear = false; break; }
+      }
+      if (!clear) continue;
+      targets[0].x = tx;
+      targets[0].y = ty;
+      targets[0].color = targetColor;
+      targets[0].alive = true;
+      return;
+    }
+  }
+
+  function pickColors() {
+    var order = ['red', 'blue', 'green', 'yellow'];
+    for (var i = targets.length; i < 7; i++) {
+      var c = order[Math.floor(Math.random() * order.length)];
+      spawnTarget(c);
+    }
+    ensureMatches();
+  }
+
+  /* لازم يبقى فيه أهداف بلون الهدف عشان اللعبة تبقى قابلة للعب */
+  function ensureMatches() {
+    var have = 0;
+    for (var i = 0; i < targets.length; i++) if (targets[i].color === targetColor) have++;
+    for (var j = 0; j < targets.length && have < 3; j++) {
+      if (targets[j].color !== targetColor) {
+        targets[j].color = targetColor;
+        have++;
+      }
+    }
+  }
+
+  function resize() {
+    if (!cv) return;
+    var stage = $('stage');
+    var sr = stage.getBoundingClientRect();
+    var aspect = (sr.width > 0 && sr.height > 0) ? sr.height / sr.width : 2.0;
+    cols = slowMode ? 110 : (qualityCols());
+    var rows = Math.round(cols * aspect);
+    if (rows < 90) rows = 90;
+    if (rows > 520) rows = 520;
+    if (cv.width !== cols || cv.height !== rows) {
+      cv.width = cols;
+      cv.height = rows;
+    }
+    W = cv.width; H = cv.height;
+    horizon = Math.round(H * 0.46);
+    if (!depthBuf || depthBuf.length !== W) depthBuf = new Float32Array(W);
+  }
+
+  function qualityCols() {
+    var q = (window.__lt && window.__lt.quality) ? window.__lt.quality() : 'std';
+    if (q === 'lite') return 128;
+    if (q === 'nice') return 200;
+    return 160;
+  }
+
+  function reset() {
+    P.x = 12.5; P.y = 16.5; P.yaw = Math.PI;
+    targets = [];
+    walk = 0; bob = 0; recoil = 0; flashT = 0;
+    lowStreak = 0; slowMode = false;
+    pickColors();
+    placeAhead();
+    resize();
+  }
+
+  /* ================= الرسم ================= */
+  function render() {
+    if (!ctx) return;
+    var yaw = P.yaw;
+
+    // سما
+    var sky = ctx.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, '#060b14');
+    sky.addColorStop(0.65, '#16273c');
+    sky.addColorStop(1, '#2e4f6d');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, horizon);
+
+    // أرضية
+    var floor = ctx.createLinearGradient(0, horizon, 0, H);
+    floor.addColorStop(0, '#1b2430');
+    floor.addColorStop(1, '#06090d');
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, horizon, W, H - horizon);
+
+    // شبكة الأرض (إحساس بالعمق)
+    ctx.strokeStyle = 'rgba(130,170,220,0.11)';
+    ctx.lineWidth = 1;
+    var dd = [1, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 24, 34];
+    for (var i = 0; i < dd.length; i++) {
+      var yy = horizon + (H * 0.5) / dd[i];
+      if (yy > H) continue;
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+    }
+    for (var a = -5; a <= 5; a++) {
+      ctx.beginPath();
+      ctx.moveTo(W / 2 + a * 5, horizon);
+      ctx.lineTo(W / 2 + a * (W / 4), H);
+      ctx.stroke();
+    }
+
+    // سيلويت بعيد عند الأفق
+    ctx.fillStyle = 'rgba(20,32,46,0.85)';
+    for (var b = 0; b < 14; b++) {
+      var bw = Math.round(W / 14) + 1;
+      var bh = Math.round(H * (0.020 + 0.030 * ((b * 37) % 7) / 7));
+      ctx.fillRect(b * bw, horizon - bh, bw - 1, bh);
+    }
+    ctx.fillStyle = 'rgba(120,170,220,0.10)';
+    ctx.fillRect(0, horizon - 1, W, 2);
+
+    for (var x = 0; x < W; x++) {
+      var ang = yaw - FOV / 2 + (x + 0.5) / W * FOV;
+      var rdx = Math.cos(ang), rdy = Math.sin(ang);
+      var perp = castRay(rdx, rdy);
+      if (perp < 0.05) perp = 0.05;
+      depthBuf[x] = perp;
+      var hgt = Math.round(H / perp);
+      var top = horizon - (hgt >> 1);
+      var cell = castCell(rdx, rdy);
+      ctx.fillStyle = WALL[cell] || '#4a4f57';
+      ctx.fillRect(x, top, 1, hgt);
+      // الوش الجانبي أغمق شوية
+      if (raySide === 1) {
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.fillRect(x, top, 1, hgt);
+      }
+      // ضلفة/حرف الحاوية
+      if (cell !== '#') {
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
+        ctx.fillRect(x, top + Math.round(hgt * 0.14), 1, Math.max(1, Math.round(hgt * 0.05)));
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(x, top + hgt - Math.max(1, Math.round(hgt * 0.10)), 1, Math.max(1, Math.round(hgt * 0.10)));
+      }
+      // تعتيم بالمسافة
+      var dk = perp * 0.10;
+      if (dk > 0.80) dk = 0.80;
+      if (dk > 0.02) {
+        ctx.fillStyle = 'rgba(0,0,0,' + dk.toFixed(2) + ')';
+        ctx.fillRect(x, top, 1, hgt);
+      }
+      // حافة السقف
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(x, top, 1, 1);
+    }
+
+    // الأهداف
+    var list = [];
+    for (var ti = 0; ti < targets.length; ti++) {
+      var t = targets[ti];
+      if (!t.alive) continue;
+      var sx = t.x - P.x, sy = t.y - P.y;
+      var d = Math.hypot(sx, sy);
+      if (d < 0.3) continue;
+      var rel = Math.atan2(sy, sx) - yaw;
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      if (Math.abs(rel) > FOV * 0.8) continue;
+      list.push({ t: t, d: d, rel: rel });
+    }
+    list.sort(function (a, b) { return b.d - a.d; });
+    var pulse = 0.55 + 0.45 * Math.sin(Date.now() / 220);
+    for (var k = 0; k < list.length; k++) {
+      var o = list[k];
+      var perpS = o.d * Math.cos(o.rel);
+      if (perpS < 0.25) continue;
+      var col = Math.round((o.rel / FOV + 0.5) * W);
+      var c0 = Math.max(0, Math.min(W - 1, col));
+      if (perpS > depthBuf[c0] + 0.35) continue;
+      var hgtS = Math.round((H / perpS) * 0.55);
+      var widS = Math.round(hgtS * 0.52);
+      if (widS < 2) widS = 2;
+      var left = col - (widS >> 1);
+      var base = horizon + Math.round((H / perpS) * 0.28);
+      var topS = base - hgtS;
+      var isTarget = (o.t.color === targetColor);
+      // هالة لو ده اللون المطلوب
+      if (isTarget) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.10 + 0.12 * pulse).toFixed(2) + ')';
+        ctx.fillRect(left - Math.round(widS * 0.16), topS - Math.round(hgtS * 0.10),
+                     widS + Math.round(widS * 0.32), hgtS + Math.round(hgtS * 0.16));
+      }
+      // الجسم
+      ctx.fillStyle = TCOL[o.t.color] || '#fff';
+      ctx.fillRect(left, topS, widS, hgtS);
+      // راس غامق
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(left + Math.round(widS * 0.22), topS + Math.round(hgtS * 0.10),
+                   Math.round(widS * 0.56), Math.round(hgtS * 0.16));
+      // تعتيم بالمسافة
+      var aS = perpS * 0.09;
+      if (aS > 0.7) aS = 0.7;
+      if (aS > 0.02) {
+        ctx.fillStyle = 'rgba(0,0,0,' + aS.toFixed(2) + ')';
+        ctx.fillRect(left, topS, widS, hgtS);
+      }
+      // علامة على اللي لونه صح
+      if (isTarget) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillRect(left + Math.round(widS * 0.38), topS - 3, Math.round(widS * 0.24), 2);
+      }
+    }
+
+    drawGun();
+    drawCross();
+  }
+
+  var raySide = 0;
+  function castRay(rdx, rdy) {
+    var mapX = Math.floor(P.x), mapY = Math.floor(P.y);
+    var dX = Math.abs(1 / (rdx || 1e-6)), dY = Math.abs(1 / (rdy || 1e-6));
+    var stepX, stepY, sideX, sideY;
+    if (rdx < 0) { stepX = -1; sideX = (P.x - mapX) * dX; } else { stepX = 1; sideX = (mapX + 1 - P.x) * dX; }
+    if (rdy < 0) { stepY = -1; sideY = (P.y - mapY) * dY; } else { stepY = 1; sideY = (mapY + 1 - P.y) * dY; }
+    var side = 0, guard = 0;
+    while (guard++ < 64) {
+      if (sideX < sideY) { sideX += dX; mapX += stepX; side = 0; }
+      else { sideY += dY; mapY += stepY; side = 1; }
+      if (solid(mapX, mapY)) break;
+    }
+    raySide = side;
+    var dist = side === 0 ? (sideX - dX) : (sideY - dY);
+    return dist < 0.05 ? 0.05 : dist;
+  }
+
+  function castCell(rdx, rdy) {
+    var mapX = Math.floor(P.x), mapY = Math.floor(P.y);
+    var dX = Math.abs(1 / (rdx || 1e-6)), dY = Math.abs(1 / (rdy || 1e-6));
+    var stepX, stepY, sideX, sideY;
+    if (rdx < 0) { stepX = -1; sideX = (P.x - mapX) * dX; } else { stepX = 1; sideX = (mapX + 1 - P.x) * dX; }
+    if (rdy < 0) { stepY = -1; sideY = (P.y - mapY) * dY; } else { stepY = 1; sideY = (mapY + 1 - P.y) * dY; }
+    var guard = 0;
+    while (guard++ < 64) {
+      if (sideX < sideY) { sideX += dX; mapX += stepX; }
+      else { sideY += dY; mapY += stepY; }
+      if (solid(mapX, mapY)) return cellAt(mapX, mapY);
+    }
+    return '#';
+  }
+
+  function drawGun() {
+    var w = W;                              // كل المقاسات نسبة لعرض الشاشة
+    var bobY = Math.sin(bob) * w * 0.012;
+    var x0 = w * 0.95;
+    var y0 = H - w * 0.01 + recoil * w * 0.05 + bobY;
+
+    // الإيد
+    ctx.fillStyle = '#12151a';
+    ctx.beginPath();
+    ctx.ellipse(x0 - w * 0.05, y0 - w * 0.04, w * 0.09, w * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // المقبض
+    ctx.fillStyle = '#1e2228';
+    ctx.beginPath();
+    ctx.moveTo(x0 - w * 0.16, y0 - w * 0.17);
+    ctx.lineTo(x0 - w * 0.04, y0 - w * 0.17);
+    ctx.lineTo(x0 + w * 0.01, y0 + w * 0.01);
+    ctx.lineTo(x0 - w * 0.09, y0 + w * 0.01);
+    ctx.closePath();
+    ctx.fill();
+
+    // جسم المسدس
+    ctx.fillStyle = '#343a44';
+    ctx.fillRect(x0 - w * 0.38, y0 - w * 0.26, w * 0.36, w * 0.10);
+    // الماسورة
+    ctx.fillStyle = '#414855';
+    ctx.fillRect(x0 - w * 0.46, y0 - w * 0.245, w * 0.09, w * 0.065);
+    // الفوهة
+    ctx.fillStyle = '#0b0e12';
+    ctx.fillRect(x0 - w * 0.468, y0 - w * 0.24, w * 0.016, w * 0.055);
+    // لمعة
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(x0 - w * 0.38, y0 - w * 0.26, w * 0.36, Math.max(1, w * 0.010));
+
+    if (flashT > 0) {
+      var fx2 = x0 - w * 0.49, fy2 = y0 - w * 0.21;
+      ctx.fillStyle = 'rgba(255,238,160,' + Math.min(0.85, flashT / 110).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(fx2, fy2, w * (0.035 + flashT / 1600), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.95, flashT / 150).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(fx2, fy2, w * 0.016, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCross() {
+    var cx = Math.round(W / 2), cy = Math.round(horizon);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(cx - 5, cy, 4, 1);
+    ctx.fillRect(cx + 2, cy, 4, 1);
+    ctx.fillRect(cx, cy - 5, 1, 4);
+    ctx.fillRect(cx, cy + 2, 1, 4);
+  }
+
+  /* ================= الحركة ================= */
+  function move(dt) {
+    if (!walk) return;
+    var sp = 2.6 * dt * (slowMode ? 0.85 : 1);
+    var nx = P.x + Math.cos(P.yaw) * sp * walk;
+    var ny = P.y + Math.sin(P.yaw) * sp * walk;
+    var pad = 0.22;
+    if (!solid(Math.floor(nx + (Math.cos(P.yaw) > 0 ? pad : -pad)), Math.floor(P.y))) P.x = nx;
+    if (!solid(Math.floor(P.x), Math.floor(ny + (Math.sin(P.yaw) > 0 ? pad : -pad)))) P.y = ny;
+    bob += dt * 6;
+  }
+
+  function loop(t) {
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    if (!lastT) lastT = t;
+    var dt = (t - lastT) / 1000;
+    lastT = t;
+    if (dt > 0.1) dt = 0.1;
+
+    frames++;
+    if (t - fpsT > 500) {
+      fpsNow = Math.round(frames * 1000 / (t - fpsT));
+      frames = 0; fpsT = t;
+      var fpsEl = document.getElementById('fps');
+      if (fpsEl) fpsEl.textContent = fpsNow;
+      // لو الأجهزة تعبانة: نقلل الأعمدة
+      if (fpsNow && fpsNow < 22) lowStreak++; else lowStreak = 0;
+      if (lowStreak >= 4 && !slowMode) {
+        slowMode = true;
+        resize();
+      }
+    }
+
+    move(dt);
+    if (recoil > 0) recoil = Math.max(0, recoil - dt * 3);
+    if (flashT > 0) flashT = Math.max(0, flashT - dt * 900);
+    render();
+  }
+
+  /* ================= الطلقة ================= */
+  function shoot() {
+    if (!running) return false;
+    recoil = 1;
+    flashT = 90;
+    var best = null, bestD = 1e9;
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      if (!t.alive) continue;
+      var sx = t.x - P.x, sy = t.y - P.y;
+      var d = Math.hypot(sx, sy);
+      var rel = Math.atan2(sy, sx) - P.yaw;
+      while (rel > Math.PI) rel -= Math.PI * 2;
+      while (rel < -Math.PI) rel += Math.PI * 2;
+      if (Math.abs(rel) > 0.085) continue;       // لازم يكون في نص الشاشة
+      var col = Math.round((rel / FOV + 0.5) * W);
+      col = Math.max(0, Math.min(W - 1, col));
+      if (d * Math.cos(rel) > depthBuf[col] + 0.35) continue;  // ورا حيطة
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    var hit = false, matched = false;
+    if (best) {
+      matched = (best.color === targetColor);
+      if (matched) {
+        best.alive = false;
+        hit = true;
+        // هدف جديد بنفس اللون
+        setTimeout(function () { if (running) spawnTarget(best.color); }, 900);
+      }
+    }
+    if (window.__lt && window.__lt.on3dShot) window.__lt.on3dShot(hit);
+    return hit;
+  }
+
+  /* ================= التحكم ================= */
+  var dragging = false, lastX = 0, lastY = 0;
+
+  function bindDrag() {
+    cv.addEventListener('touchstart', function (e) {
+      if (!running) return;
+      var t0 = e.touches[0];
+      dragging = true; lastX = t0.clientX; lastY = t0.clientY;
+      e.preventDefault();
+    }, { passive: false });
+    cv.addEventListener('touchmove', function (e) {
+      if (!running || !dragging) return;
+      var t0 = e.touches[0];
+      var dx = t0.clientX - lastX, dy = t0.clientY - lastY;
+      lastX = t0.clientX; lastY = t0.clientY;
+      P.yaw += dx * 0.006;
+      if (Math.abs(dy) > 18) walk = dy > 0 ? 1 : -1;   // اسحب لفوق = امشي
+      e.preventDefault();
+    }, { passive: false });
+    cv.addEventListener('touchend', function () {
+      dragging = false;
+      if (walkBtnPressed) return;
+      walk = 0;
+    });
+    cv.addEventListener('mousedown', function (e) { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mousemove', function (e) {
+      if (!running || !dragging) return;
+      P.yaw += (e.clientX - lastX) * 0.006;
+      lastX = e.clientX;
+    });
+    window.addEventListener('mouseup', function () { dragging = false; if (!walkBtnPressed) walk = 0; });
+  }
+
+  var walkBtnPressed = false;
+
+  function bindWalk() {
+    var b = $('walk3d');
+    if (!b) return;
+    var down = function (e) { walkBtnPressed = true; walk = 1; if (e.cancelable) e.preventDefault(); };
+    var up = function (e) { walkBtnPressed = false; walk = 0; if (e && e.cancelable) e.preventDefault(); };
+    b.addEventListener('touchstart', down, { passive: false });
+    b.addEventListener('touchend', up);
+    b.addEventListener('touchcancel', up);
+    b.addEventListener('mousedown', down);
+    b.addEventListener('mouseup', up);
+    b.addEventListener('mouseleave', up);
+  }
+
+  /* ================= واجهة ================= */
+  function start(color) {
+    if (!cv) return;
+    targetColor = color || 'red';
+    reset();
+    running = true;
+    lastT = 0;
+    cv.className = 'on';
+    var ret = $('reticle');
+    if (ret) ret.className = 'hidden';
+    var wb = $('walk3d');
+    if (wb) wb.className = 'on';
+    var ct = $('camTools');
+    if (ct) ct.className = 'hidden';
+    render();
+    raf = requestAnimationFrame(loop);
+  }
+
+  function stop() {
+    running = false;
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (cv) cv.className = '';
+    var wb = $('walk3d');
+    if (wb) wb.className = '';
+    var ct = $('camTools');
+    if (ct) ct.className = '';
+  }
+
+  function setTarget(color) { targetColor = color; ensureMatches(); if (running) render(); }
+
+  if (cv) {
+    bindDrag();
+    bindWalk();
+    window.addEventListener('resize', function () { if (running) resize(); });
+  }
+
+  window.__lt3d = {
+    start: start,
+    stop: stop,
+    shoot: shoot,
+    setTarget: setTarget,
+    state: function () {
+      return { x: P.x, y: P.y, yaw: P.yaw, targets: targets.length, running: running, slow: slowMode, cols: W, fps: fpsNow };
+    },
+    aimVisible: function (matchOnly) {
+      for (var i = 0; i < targets.length; i++) {
+        var t = targets[i];
+        if (!t.alive) continue;
+        if (matchOnly && t.color !== targetColor) continue;
+        P.yaw = Math.atan2(t.y - P.y, t.x - P.x);
+        render();
+        if (this.visible().indexOf(i) >= 0) return i;
+      }
+      return -1;
+    },
+    visible: function () {
+      var out = [];
+      for (var i = 0; i < targets.length; i++) {
+        var t = targets[i];
+        if (!t.alive) continue;
+        var sx = t.x - P.x, sy = t.y - P.y;
+        var d = Math.hypot(sx, sy);
+        var rel = Math.atan2(sy, sx) - P.yaw;
+        while (rel > Math.PI) rel -= Math.PI * 2;
+        while (rel < -Math.PI) rel += Math.PI * 2;
+        var col = Math.round((rel / FOV + 0.5) * W);
+        if (col < 0 || col >= W) continue;
+        if (d * Math.cos(rel) > depthBuf[col] + 0.35) continue;
+        out.push(i);
+      }
+      return out;
+    },
+    aimAt: function (idx) {
+      var t = targets[idx];
+      if (!t) return false;
+      P.yaw = Math.atan2(t.y - P.y, t.x - P.x);
+      render();
+      return true;
+    },
+    targets: function () { return targets.map(function (t) { return { x: t.x, y: t.y, color: t.color, alive: t.alive }; }); }
   };
 })();
 
