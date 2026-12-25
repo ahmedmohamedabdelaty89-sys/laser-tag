@@ -5529,6 +5529,31 @@ three/build/three.module.js:
     el.textContent = rec ? ('رقم قياسي جديد · ' + txt) : txt;
     el.className = rec ? 'best rec' : 'best';
   }
+  /* ---------- الصعوبة المتكيفة: الأعداء يتظبطوا على أداء اللاعب ---------- */
+  function skillLoad(){
+    try{ var s = JSON.parse(localStorage.getItem('lt.skill') || '{}') || {};
+         return { m:+s.m||0, sh:+s.sh||0, hi:+s.hi||0, wv:+s.wv||0, sec:+s.sec||0 };
+    }catch(e){ return { m:0, sh:0, hi:0, wv:0, sec:0 }; }
+  }
+  function skillStats(){
+    var s = skillLoad(), m = Math.max(1, s.m);
+    var acc = s.sh ? Math.min(1, s.hi / s.sh) : 0;
+    var avgWave = s.m ? s.wv / m : 0;
+    var avgSec = s.m ? s.sec / m : 0;
+    var S = .45 * Math.min(1, acc / .62)
+          + .35 * Math.min(1, Math.max(0, avgWave - 1) / 6)
+          + .20 * Math.min(1, avgSec / 75);
+    if(!s.m) S = 0;
+    return { m:s.m, acc:acc, avgWave:avgWave, avgSec:avgSec, S:Math.max(0, Math.min(1, S)) };
+  }
+  function skillD(){ return .75 + .60 * skillStats().S; }
+  function skillSave(shots, hits, waves, secs){
+    var s = skillLoad();
+    s.m += 1; s.sh += Math.max(0, shots|0); s.hi += Math.max(0, hits|0);
+    s.wv += Math.max(0, waves|0); s.sec += Math.max(0, Math.round(secs));
+    try{ localStorage.setItem('lt.skill', JSON.stringify(s)); }catch(e){}
+  }
+  window.__SK = { d:skillD, stats:skillStats, cfg:waveCfg, save:skillSave, load:skillLoad };
   function showEnd(st){
     V.ended = true; V.playing = false;
     $('deadA').classList.remove('on');
@@ -5922,7 +5947,7 @@ three/build/three.module.js:
   var FL = { t:360, hp:100, kills:0, over:false, fired:0, resT:0, mr:null,
              wave:1, got:0, need:4, score:0, waves:0, reason:'',
              gun:'pistol', gt:0, pk:{ on:false, x:.5, y:.5, t:0, cool:12 },
-             e:{ x:.62, y:.52, vx:-.14, vy:.07, hp:100, dead:0, spawn:0, flash:0, hit:0, aim:.6 },
+             e:{ x:.62, y:.52, vx:-.14, vy:.07, hp:100, maxHp:100, kind:'grunt', charge:0, dead:0, spawn:0, flash:0, hit:0, aim:.6 },
              w:0, h:0, dpr:1, bg:null };
   function flatSize(){
     var w = innerWidth, h = innerHeight, dpr = Math.min(1.25, window.devicePixelRatio || 1);
@@ -5934,12 +5959,15 @@ three/build/three.module.js:
   }
   /* كل موجة: إصابات أكتر، وقت أقل، عدو أسرع وبيرمي أسرع وبأذى أكبر */
   function waveCfg(w){
+    /* d = معامل المهارة: يبدأ سهل (0.75) ويوصل 1.35 لو اللاعب شاطر */
+    var d = skillD();
     return { need: 4 + (w - 1) * 2,
              time: Math.max(18, 42 - (w - 1) * 4),
-             spd:  Math.min(2.3, 1 + (w - 1) * .15),
-             fMin: Math.max(.75, 1.9 - (w - 1) * .16),
-             fMax: Math.max(1.25, 3.2 - (w - 1) * .25),
-             dmg:  Math.min(12, 7 + Math.floor((w - 1) / 2)) };
+             spd:  Math.min(2.6, (1 + (w - 1) * .15) * d),
+             fMin: Math.max(.62, (1.9 - (w - 1) * .16) / d),
+             fMax: Math.max(1.05, (3.2 - (w - 1) * .25) / d),
+             dmg:  Math.min(14, Math.max(4, Math.round((7 + Math.floor((w - 1) / 2)) * (.80 + .45 * (d - .75) / .60)))),
+             dodge: Math.max(0, (d - 1.02)) * 2.4 };
   }
   var wbT = null;
   function waveBanner(t, sub){
@@ -5953,20 +5981,57 @@ three/build/three.module.js:
   function waveStart(w){
     var c = waveCfg(w);
     FL.wave = w; FL.got = 0; FL.need = c.need; FL.t = c.time;
-    waveBanner('الموجة ' + ar(w), ar(c.need) + ' إصابات · ' + ar(c.time) + ' ثانية');
+    /* بنقول للنوع الجديد بس أول ما يظهر، عشان الشريط يفضل قصير */
+    var oldP = enemyPool(Math.max(1, w - 1)), fresh = [];
+    for(var pi = 0; pi < enemyPool(w).length; pi++){
+      var kk2 = enemyPool(w)[pi];
+      if(oldP.indexOf(kk2) < 0 && fresh.indexOf(EK[kk2].n) < 0) fresh.push(EK[kk2].n);
+    }
+    waveBanner('الموجة ' + ar(w), ar(c.need) + ' إصابات · ' + ar(c.time) + ' ثانية' +
+               (fresh.length ? ' · جديد: ' + fresh.join(' / ') : ''));
   }
   function flatReset(){
     FL.hp = 100; FL.kills = 0; FL.over = false; FL.fired = 1.4; FL.resT = 0;
     FL.score = 0; FL.waves = 0; FL.reason = '';
+    FL.shots = 0; FL.hits = 0; FL.elapsed = 0; FL.dodgeT = .8;
     FL.gun = 'pistol'; FL.gt = 0; FL.pk.on = false; FL.pk.t = 0; FL.pk.cool = 12;
-    FL.e.hp = 100; FL.e.dead = 0; FL.e.spawn = .5; FL.e.flash = 0; FL.e.hit = 0;
+    FL.e.kind = 'grunt'; FL.e.maxHp = 100; FL.e.hp = 100; FL.e.dead = 0;
+    FL.e.spawn = .5; FL.e.flash = 0; FL.e.hit = 0; FL.e.charge = 0;
     FL.e.x = .66; FL.e.y = .5; FL.e.vx = -.14; FL.e.vy = .07;
     waveStart(1);
     V.hp = 100; V.kills = 0; V.score = 0;
     flatSize();            /* نتأكد إن مقاس الساحة ومكان الخريطة محسوبين قبل الماتش */
     flatHud();
   }
-  function flatEnemyR(){ var m = FL.mr || { s: Math.min(FL.w, FL.h) / 72 }; return (m.s || 4) * 10; }
+  /* ---------- أنواع الأعداء: لكل نوع سلوك وسرعة وصحة وشكل ---------- */
+  var EK = {
+    grunt:  { n:'عادي',  hp:100, spd:1,    dmg:1,    fire:1,    r:1,    col:'#E8623C', lite:'#FFB59B' },
+    fast:   { n:'سريع',  hp:55,  spd:1.85, dmg:.7,   fire:1.4,  r:.78,  col:'#3FD6C0', lite:'#B6FFF4' },
+    armor:  { n:'درع',   hp:210, spd:.7,   dmg:1.35, fire:1.15, r:1.3,  col:'#93A7CC', lite:'#E2ECFF' },
+    sniper: { n:'قناص',  hp:85,  spd:.55,  dmg:2.2,  fire:2.2,  r:.95,  col:'#B06BFF', lite:'#EBD8FF' }
+  };
+  function enemyPool(w){
+    var p = ['grunt', 'grunt'];
+    if(w >= 2) p.push('fast', 'fast');
+    if(w >= 3) p.push('armor');
+    if(w >= 4) p.push('sniper');
+    if(w >= 6) p.push('fast', 'armor', 'sniper');
+    return p;
+  }
+  function spawnEnemy(kind){
+    var e = FL.e, w = FL.wave || 1, pool = enemyPool(w);
+    e.kind = kind || pool[Math.floor(Math.random() * pool.length)];
+    var k = EK[e.kind] || EK.grunt;
+    e.maxHp = k.hp; e.hp = k.hp; e.dead = 0; e.charge = 0; e.spawn = .5;
+    e.x = .3 + Math.random() * .4; e.y = .38 + Math.random() * .24;
+    var sp = e.kind === 'fast' ? .2 : .12;
+    e.vx = (Math.random() < .5 ? -1 : 1) * (sp + Math.random() * .06);
+    e.vy = (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * .05);
+    e.flash = 0; e.hit = 0;
+    FL.fired = 1.2;
+  }
+  function flatBaseR(){ var m = FL.mr || { s: Math.min(FL.w, FL.h) / 72 }; return (m.s || 4) * 10; }
+  function flatEnemyR(){ return flatBaseR() * (EK[FL.e.kind] || EK.grunt).r; }
   function flatChest(){ var r = flatEnemyR(), p = mapToScreen(FL.e.x, FL.e.y);
     return { x: p.x, y: p.y - r * .1, r: r }; }
   /* ---------- السلاح الثاني: شوزن بيتلقط من الأرض ---------- */
@@ -6015,7 +6080,9 @@ three/build/three.module.js:
   }
   function flatHit(){
     if(overPickup()){ FL.pk.on = false; FL.pk.cool = 18; takeGun(FL.pk.kind || 'shotgun'); return true; }
+    FL.shots = (FL.shots || 0) + 1;          /* كل طلقة على العدو بتتحسب للدقة */
     if(!flatLocked()) return false;
+    FL.hits = (FL.hits || 0) + 1;
     FL.e.hp -= gunOf().dmg; FL.e.hit = .16;
     if(FL.e.hp <= 0){
       FL.e.hp = 0; FL.e.dead = .55; FL.resT = 1.15; FL.kills++; FL.got++;
@@ -6040,6 +6107,7 @@ three/build/three.module.js:
   function flatEnd(reason){
     if(FL.over) return;
     FL.over = true; FL.reason = reason || 'hp';
+    skillSave(FL.shots || 0, FL.hits || 0, FL.waves || 0, FL.elapsed || 0);
     try{
       var ww = +localStorage.getItem('lt.wins') || 0, kk = +localStorage.getItem('lt.kills') || 0;
       if(FL.waves >= 3) ww++;
@@ -6161,8 +6229,8 @@ three/build/three.module.js:
     fx.save();
     fx.globalAlpha = a;
     fx.translate(x, y); fx.scale(scale, scale); fx.translate(-x, -y);
-    var hue = target.hue;
-    var body = 'hsl(' + hue + ',72%,52%)', rim = 'hsl(' + hue + ',64%,30%)', lite = 'hsl(' + hue + ',80%,66%)';
+    var kd = EK[e.kind] || EK.grunt;
+    var body = kd.col, rim = 'rgba(10,12,16,.6)', lite = kd.lite;
     fx.fillStyle = 'rgba(0,0,0,.45)';
     fx.beginPath(); fx.ellipse(x, y + r * 1.55, r * .72, r * .2, 0, 0, 6.2832); fx.fill();
     fx.fillStyle = body; fx.strokeStyle = rim; fx.lineWidth = Math.max(1.5, r * .045);
@@ -6185,16 +6253,43 @@ three/build/three.module.js:
       fx.lineWidth = r * .06;
       fx.beginPath(); fx.moveTo(x + r * 1.55, y - r * .16); fx.lineTo(FL.w * .5, FL.h * .5); fx.stroke();
     }
+    /* علامة النوع: درع أمامي / خطوط سرعة / دايرة تصويب للقناص */
+    if(e.kind === 'armor'){
+      fx.strokeStyle = 'rgba(226,236,255,.85)'; fx.lineWidth = Math.max(2, r * .08);
+      fx.beginPath(); fx.arc(x, y + r * .2, r * .92, -.9, .9); fx.stroke();
+    } else if(e.kind === 'fast'){
+      fx.strokeStyle = 'rgba(182,255,244,.55)'; fx.lineWidth = Math.max(1.5, r * .05);
+      for(var si = 0; si < 3; si++){
+        var sy = y - r * .45 + si * r * .45;
+        fx.beginPath(); fx.moveTo(x - r * (.75 + si * .12), sy); fx.lineTo(x - r * 1.35, sy); fx.stroke();
+      }
+    } else if(e.kind === 'sniper'){
+      fx.strokeStyle = 'rgba(235,216,255,.75)'; fx.lineWidth = Math.max(1.5, r * .05);
+      fx.beginPath(); fx.moveTo(x + r * 1.5, y - r * .16); fx.lineTo(x + r * 2.15, y - r * .2); fx.stroke();
+    }
+    if(e.charge > 0){
+      var cp = 1 - e.charge / 1.25;
+      fx.strokeStyle = 'rgba(255,255,255,.22)'; fx.lineWidth = 1;
+      fx.beginPath(); fx.arc(x, y, r * 1.55, 0, 6.2832); fx.stroke();
+      fx.strokeStyle = 'rgba(176,107,255,.95)'; fx.lineWidth = Math.max(2, r * .1);
+      fx.beginPath(); fx.arc(x, y, r * 1.55, -1.5708, -1.5708 + 6.2832 * Math.max(.02, cp)); fx.stroke();
+    }
     if(alive){
-      var bw = r * 1.5, bx = x - bw / 2, by = y - r * 1.12;
+      var bw = r * 1.6, bx = x - bw / 2, by = y - r * 1.22;
       fx.fillStyle = 'rgba(0,0,0,.55)'; fx.fillRect(bx - 1, by - 1, bw + 2, 6);
-      fx.fillStyle = body; fx.fillRect(bx, by, bw * (e.hp / 100), 4);
+      fx.fillStyle = body; fx.fillRect(bx, by, bw * Math.max(0, e.hp / (e.maxHp || 100)), 4);
+      fx.font = '700 ' + Math.max(10, Math.round(r * .38)) + 'px system-ui, sans-serif';
+      fx.textAlign = 'center'; fx.textBaseline = 'bottom';
+      fx.fillStyle = 'rgba(0,0,0,.55)';
+      fx.fillText(kd.n, x + 1, by - Math.max(7, r * .3) + 1);
+      fx.fillStyle = lite;
+      fx.fillText(kd.n, x, by - Math.max(7, r * .3));
     }
     fx.restore();
   }
   function drawPickup(){
     if(!FL.pk.on) return;
-    var p = pickupScreen(), r = flatEnemyR() * .50;
+    var p = pickupScreen(), r = flatBaseR() * .50;
     var pulse = .55 + .45 * Math.sin(performance.now() / 240);
     fx.save();
     fx.translate(p.x, p.y);
@@ -6219,12 +6314,7 @@ three/build/three.module.js:
     if(e.hp <= 0){                       /* اتضرب: مش هدف لحد ما يرجع تاني */
       e.dead = Math.max(0, e.dead - dt);
       FL.resT -= dt;
-      if(FL.resT <= 0){
-        e.hp = 100; e.x = .3 + Math.random() * .4; e.y = .38 + Math.random() * .24;
-        e.vx = (Math.random() < .5 ? -1 : 1) * (.12 + Math.random() * .06);
-        e.vy = (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * .05);
-        e.spawn = .5; e.dead = 0;
-      }
+      if(FL.resT <= 0) spawnEnemy();
       return;
     }
     /* السلاح: يظهر كل شوية ويفضل فترة قصيرة */
@@ -6235,19 +6325,46 @@ three/build/three.module.js:
       FL.pk.cool -= dt;
       if(FL.pk.cool <= 0) spawnPickup();
     }
-    var wc = waveCfg(FL.wave);
-    e.x += e.vx * wc.spd * dt; e.y += e.vy * wc.spd * dt;
+    var wc = waveCfg(FL.wave), k = EK[e.kind] || EK.grunt;
+    FL.elapsed = (FL.elapsed || 0) + dt;     /* عمر الماتش: بيتحسب في المتوسط */
+    /* الأعداء بيفهموا اللاعب: لما مهارته تعلى بيهربوا من التصويب */
+    if(wc.dodge > 0){
+      FL.dodgeT = (FL.dodgeT || 0) - dt;
+      if(FL.dodgeT <= 0){
+        FL.dodgeT = .85 + Math.random() * .85;
+        if(flatLocked() && Math.random() < Math.min(.72, wc.dodge)){
+          if(Math.random() < .5) e.vx = -e.vx; else e.vy = -e.vy;
+          e.flash = .12;
+        }
+      }
+    }
+    var espd = wc.spd * k.spd;
+    e.x += e.vx * espd * dt; e.y += e.vy * espd * dt;
     if(e.x < .18){ e.x = .18; e.vx = Math.abs(e.vx); }
     if(e.x > .82){ e.x = .82; e.vx = -Math.abs(e.vx); }
     if(e.y < .34){ e.y = .34; e.vy = Math.abs(e.vy); }
     if(e.y > .66){ e.y = .66; e.vy = -Math.abs(e.vy); }
+    /* القناص: بيجهّز الطلقة (دايرة بتقفل) ولو ما قتلتوش بياكل دم كتير */
+    if(e.charge > 0){
+      e.charge = Math.max(0, e.charge - dt);
+      if(e.charge === 0){
+        FL.hp = Math.max(0, FL.hp - Math.round(wc.dmg * k.dmg));
+        e.flash = .2; flashDamage();
+        FL.fired = (wc.fMin + Math.random() * (wc.fMax - wc.fMin)) * k.fire;
+        if(FL.hp <= 0) flatEnd('hp');
+      }
+    }
     FL.fired -= dt;
     if(FL.fired <= 0){
-      FL.fired = wc.fMin + Math.random() * (wc.fMax - wc.fMin);
-      e.flash = .18;
-      FL.hp = Math.max(0, FL.hp - wc.dmg);
-      flashDamage();
-      if(FL.hp <= 0) flatEnd('hp');
+      if(e.kind === 'sniper' && e.charge <= 0){
+        e.charge = 1.25; FL.fired = .25;     /* فرصة تقتله قبل ما يضرب */
+      } else {
+        FL.fired = (wc.fMin + Math.random() * (wc.fMax - wc.fMin)) * k.fire;
+        e.flash = .18;
+        FL.hp = Math.max(0, FL.hp - Math.round(wc.dmg * k.dmg));
+        flashDamage();
+        if(FL.hp <= 0) flatEnd('hp');
+      }
     }
   }
   var flatPrev = 0;
