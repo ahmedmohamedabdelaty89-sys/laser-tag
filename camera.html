@@ -1056,7 +1056,11 @@ body.debug #gpuChip{display:block;}
     }
     startScreen.className = 'screen hidden';
     endScreen.className = 'screen hidden';
-    if (state.world === '3d' && window.__lt3d) window.__lt3d.start(state.color);
+    if (state.world === '3d') {
+      // Port Arena (النسخة الأصلية) لو WebGL شغال، وإلا المحرك الخفيف
+      if (hasWebGL()) { location.href = 'port.html'; return; }
+      if (window.__lt3d) window.__lt3d.start(state.color);
+    }
   }
 
   function backToStart() {
@@ -1066,6 +1070,13 @@ body.debug #gpuChip{display:block;}
     endScreen.className = 'screen hidden';
     startScreen.className = 'screen';
     turnEl.className = 'turn hidden';
+  }
+
+  function hasWebGL() {
+    try {
+      var c = document.createElement('canvas');
+      return !!(c.getContext('webgl') || c.getContext('experimental-webgl'));
+    } catch (e) { return false; }
   }
 
   function setWorld(w) {
