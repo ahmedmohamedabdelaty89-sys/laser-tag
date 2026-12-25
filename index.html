@@ -331,7 +331,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     .cf-top{padding:8px 24px 0}
     .cf-ic{width:36px;height:36px}
     .cf-main{display:flex;flex-direction:column;width:100%;max-width:430px;align-self:flex-start;
-      margin-top:auto;margin-bottom:auto;padding:0 26px 2px}
+      margin-top:auto;margin-bottom:auto;padding:0 26px 14px}
     .cf-main h1{font-size:clamp(40px,11vh,60px);font-weight:900;line-height:.92;
       letter-spacing:-.01em;text-shadow:0 3px 24px rgba(0,0,0,.6)}
     .cf-tag{margin-top:6px;font-size:11.5px;justify-content:flex-start}
@@ -348,6 +348,26 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     .cf-map .th{width:38px;height:26px}
     .cf-map .tx b{font-size:11.5px}
     .cf-map .tx span{font-size:8px}
+  }
+  /* شاشات أقصر بالعرض (≤374px): نفس التكوين بمقاسات أصغر عشان الكارت والإحصائيات يفضلوا ظاهرين */
+  @media (max-height:374px){
+    .cf-top{padding-top:6px}
+    .cf-ic{width:30px;height:30px}
+    .cf-main{padding:0 22px 10px;max-width:400px}
+    .cf-main h1{font-size:clamp(30px,8.4vh,40px)}
+    .cf-tag{margin-top:4px;font-size:10.5px}
+    .cf-play{height:37px;margin-top:6px;font-size:15px;width:min(100%,214px);padding:0 16px}
+    .cf-play svg{width:16px;height:16px}
+    .cf-list{margin-top:7px}
+    .cf-list button{min-height:26px;padding:2px}
+    .cf-list .lt{font-size:12.5px}
+    .cf-list .lic,.cf-list .lic svg{width:14px;height:14px}
+    .cf-bottom{padding:0 20px 6px}
+    .cf-stats b{font-size:14px}
+    .cf-stats span{font-size:8px}
+    .cf-map{padding:3px 6px;min-width:118px}
+    .cf-map .th{width:32px;height:22px}
+    .cf-map .tx b{font-size:10.5px}
   }
 
   #endA .res{font-size:clamp(28px,9vh,42px);font-weight:700;line-height:1.1}
