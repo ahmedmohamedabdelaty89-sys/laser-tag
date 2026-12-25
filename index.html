@@ -252,6 +252,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     color:rgba(255,255,255,.72);direction:ltr}
   .cf-brand b{width:22px;height:22px;display:grid;place-items:center;color:#F26A21;font-size:16px;line-height:1}
   .cf-icons{display:flex;gap:8px}
+  .cf-id{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+  .cf-prof{display:flex;flex-direction:column;gap:1px;align-items:flex-start;background:none;border:0;
+    padding:0;cursor:pointer;font-family:inherit;color:#fff;text-align:right}
+  .cf-prof:active{opacity:.7}
+  .cf-prof .pl{font-size:9px;font-weight:700;letter-spacing:.22em;color:#8E8A82}
+  .cf-prof .pn{display:flex;align-items:center;gap:6px}
+  .cf-prof .pn b{font-size:16px;font-weight:800;letter-spacing:.01em}
+  .cf-prof .pn svg{width:13px;height:13px;stroke:#8E8A82;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .cf-ic{width:40px;height:40px;display:grid;place-items:center;cursor:pointer;
     background:rgba(9,11,15,.62);border:1px solid rgba(255,255,255,.16);color:#E9E4DA}
   .cf-ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -308,6 +316,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   .cf-row[aria-pressed="true"]{border-color:rgba(242,106,33,.7);color:#fff}
   .cf-row[aria-pressed="true"] b{color:#F26A21}
   .cf-hint{font-size:12px;line-height:1.7;color:#9B968D;margin-top:6px}
+  .cf-input{width:100%;margin-top:6px;height:46px;padding:0 12px;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.16);color:#fff;font-family:inherit;font-size:16px;font-weight:700;outline:none}
+  .cf-input:focus{border-color:rgba(242,106,33,.75)}
   /* أزرار الأوضاع والألوان جوه الشيت */
   #aView{display:flex;flex-direction:column;gap:8px}
   #aView button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 12px;
@@ -329,16 +340,19 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     #menuA.on{display:flex}
     .cf-hero{background-position:center 46%}
     .cf-top{padding:8px 24px 0}
+    .cf-id{flex-direction:row;align-items:center;gap:20px}
+    .cf-prof .pl{font-size:8.5px}
+    .cf-prof .pn b{font-size:14px}
     .cf-ic{width:36px;height:36px}
     .cf-main{display:flex;flex-direction:column;width:100%;max-width:430px;align-self:flex-start;
       margin-top:auto;margin-bottom:auto;padding:0 26px 14px}
-    .cf-main h1{font-size:clamp(40px,11vh,60px);font-weight:900;line-height:.92;
+    .cf-main h1{font-size:clamp(38px,10.4vh,54px);font-weight:900;line-height:.92;
       letter-spacing:-.01em;text-shadow:0 3px 24px rgba(0,0,0,.6)}
     .cf-tag{margin-top:6px;font-size:11.5px;justify-content:flex-start}
-    .cf-play{height:44px;margin-top:10px;font-size:16.5px;width:min(100%,246px);padding:0 20px}
+    .cf-play{height:42px;margin-top:8px;font-size:16px;width:min(100%,240px);padding:0 20px}
     .cf-play svg{width:18px;height:18px}
-    .cf-list{margin-top:12px;max-width:none;gap:1px}
-    .cf-list button{min-height:32px;padding:4px 2px;gap:10px}
+    .cf-list{margin-top:10px;max-width:none;gap:0}
+    .cf-list button{min-height:29px;padding:3px 2px;gap:10px}
     .cf-list .lt{font-size:13.5px}
     .cf-list .lic,.cf-list .lic svg{width:16px;height:16px}
     .cf-bottom{padding:0 24px calc(10px + env(safe-area-inset-bottom));max-width:none}
@@ -352,14 +366,18 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   /* شاشات أقصر بالعرض (≤374px): نفس التكوين بمقاسات أصغر عشان الكارت والإحصائيات يفضلوا ظاهرين */
   @media (max-height:374px){
     .cf-top{padding-top:6px}
+    .cf-id{gap:3px}
+    .cf-prof .pl{font-size:8px;letter-spacing:.16em}
+    .cf-prof .pn b{font-size:12.5px}
+    .cf-prof .pn svg{width:11px;height:11px}
     .cf-ic{width:30px;height:30px}
-    .cf-main{padding:0 22px 10px;max-width:400px}
-    .cf-main h1{font-size:clamp(30px,8.4vh,40px)}
+    .cf-main{padding:0 22px 8px;max-width:400px}
+    .cf-main h1{font-size:clamp(28px,8vh,36px)}
     .cf-tag{margin-top:4px;font-size:10.5px}
     .cf-play{height:37px;margin-top:6px;font-size:15px;width:min(100%,214px);padding:0 16px}
     .cf-play svg{width:16px;height:16px}
     .cf-list{margin-top:7px}
-    .cf-list button{min-height:26px;padding:2px}
+    .cf-list button{min-height:24px;padding:1px 2px}
     .cf-list .lt{font-size:12.5px}
     .cf-list .lic,.cf-list .lic svg{width:14px;height:14px}
     .cf-bottom{padding:0 20px 6px}
@@ -5074,7 +5092,13 @@ three/build/three.module.js:
 <div id="menuA">
   <div class="cf-hero"></div>
   <div class="cf-top">
-    <div class="cf-brand"><b>◤</b>PORT ARENA</div>
+    <div class="cf-id">
+      <div class="cf-brand"><b>◤</b>PORT ARENA</div>
+      <button class="cf-prof" id="cfProf" type="button" aria-label="تعديل اسم اللاعب">
+        <span class="pl">المالك</span>
+        <span class="pn"><b id="cfName">أحمد محمد عبد العاطي</b><svg viewBox="0 0 24 24"><path d="M4 20h4l9.4-9.4a2.1 2.1 0 00-3-3L5 17v3z"/></svg></span>
+      </button>
+    </div>
     <div class="cf-icons">
       <button class="cf-ic" id="aSound" type="button" aria-pressed="true" aria-label="الصوت">
         <svg viewBox="0 0 24 24"><path d="M11 5L6.5 9H3v6h3.5L11 19V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M18.5 6a9 9 0 010 12"/></svg>
@@ -5121,6 +5145,14 @@ three/build/three.module.js:
       <div><b id="cfKills" class="num">0</b><span>القتلات</span></div>
     </div>
     <div class="cf-map"><div class="th"></div><div class="tx"><span>الخريطة الحالية</span><b>ساحة الميناء</b></div></div>
+  </div>
+
+  <div class="cf-sheet" id="shName">
+    <div class="box">
+      <div class="hd"><b>اسم اللاعب</b><button data-close type="button" aria-label="قفل">✕</button></div>
+      <input class="cf-input" id="cfNameIn" type="text" maxlength="28" autocomplete="off" placeholder="اكتب اسمك">
+      <button class="cf-row" id="cfNameSave" type="button">حفظ</button>
+    </div>
   </div>
 
   <div class="cf-sheet" id="shModes"><div class="box">
@@ -5634,7 +5666,7 @@ three/build/three.module.js:
     });
   });
   /* ---------- شيتات القايمة الجديدة ---------- */
-  var cfSheets = ['shModes', 'shHues', 'shCtrl', 'shSet'];
+  var cfSheets = ['shModes', 'shHues', 'shCtrl', 'shSet', 'shName'];
   function cfClose(){
     for(var i = 0; i < cfSheets.length; i++){
       var el = $(cfSheets[i]); if(el) el.classList.remove('on');
@@ -5658,6 +5690,23 @@ three/build/three.module.js:
     if(m) m.textContent = map[V.view] || map.flat;
     if(l) l.textContent = V.view === '3d' ? 'عالم 3D' : (V.view === 'cam' ? 'الكاميرا' : 'لعبة عادية');
   }
+  /* ---------- اسم اللاعب (الملف الشخصي) ---------- */
+  var PNAME = 'أحمد محمد عبد العاطي';
+  try{ PNAME = localStorage.getItem('lt.name') || PNAME; }catch(e){}
+  function cfNamePaint(){ var n = $('cfName'); if(n) n.textContent = PNAME; }
+  $('cfProf').addEventListener('click', function(){
+    var i = $('cfNameIn');
+    if(i){ i.value = PNAME; }
+    cfOpen('shName');
+    if(i) setTimeout(function(){ try{ i.focus(); i.select(); }catch(e){} }, 60);
+  });
+  $('cfNameSave').addEventListener('click', function(){
+    var i = $('cfNameIn'), v = i ? String(i.value || '').trim().slice(0, 28) : '';
+    if(v){ PNAME = v; try{ localStorage.setItem('lt.name', PNAME); }catch(e){} }
+    cfNamePaint();
+    beep(660, .05, 'triangle', .035);
+    cfClose();
+  });
   $('aFriends').addEventListener('click', function(){ beep(600, .05, 'triangle', .04); showDuoSetup(); });
   $('aMatch').addEventListener('click', function(){ cfOpen('shModes'); });
   $('aMode').addEventListener('click', function(){ cfOpen('shHues'); });
@@ -6527,6 +6576,7 @@ three/build/three.module.js:
   document.body.classList.toggle('flat', V.view === 'flat');
   if(V.view === 'flat') flatReset();
   cfModeLabel();
+  cfNamePaint();
   paintAmmo();
   showMenu(false);
   syncPause();
