@@ -5343,9 +5343,9 @@ three/build/three.module.js:
     V.hp = 100; V.kills = 0; V.score = 0;
     flatSize();            /* نتأكد إن مقاس الساحة ومكان الخريطة محسوبين قبل الماتش */
   }
-  function flatEnemyR(){ var m = FL.mr || { w:FL.w, h:FL.h }; return Math.min(m.w, m.h) * .145; }
-  function flatChest(){ var r = flatEnemyR(), m = FL.mr || { x:0, y:0, w:FL.w, h:FL.h };
-    return { x: m.x + FL.e.x * m.w, y: m.y + FL.e.y * m.h - r * .1, r: r }; }
+  function flatEnemyR(){ var m = FL.mr || { s: Math.min(FL.w, FL.h) / 72 }; return (m.s || 4) * 10; }
+  function flatChest(){ var r = flatEnemyR(), p = mapToScreen(FL.e.x, FL.e.y);
+    return { x: p.x, y: p.y - r * .1, r: r }; }
   function flatLocked(){
     if(FL.over || FL.e.hp <= 0) return false;
     var br = box.getBoundingClientRect(), ch = flatChest();
@@ -5386,6 +5386,13 @@ three/build/three.module.js:
   var PORTMAP=[[-46,35,46,36,4.5,"#8f8a80"],[-46,-36,-45,36,4.5,"#8f8a80"],[45,-36,46,36,4.5,"#8f8a80"],[-10,-8.3,-2,-7.7,5.5,"#a89c8a"],[2,-8.3,10,-7.7,5.5,"#a89c8a"],[-10.3,-8,-9.7,-2,5.5,"#a89c8a"],[-10.3,2,-9.7,8,5.5,"#a89c8a"],[-10,7.7,-2,8.3,5.5,"#a89c8a"],[2,7.7,10,8.3,5.5,"#a89c8a"],[9.7,-8,10.3,-2,5.5,"#a89c8a"],[9.7,2,10.3,8,5.5,"#a89c8a"],[-3,-0.5,3,0.5,2.4,"#6d6a63"],[-33.05,-26.25,-26.95,-23.75,2.6,"#a3412c"],[26.95,23.75,33.05,26.25,2.6,"#2c6b70"],[-33.05,-26.25,-26.95,-23.75,5.2,"#2c6b70"],[26.95,23.75,33.05,26.25,5.2,"#a3412c"],[-33.05,-23.75,-26.95,-21.25,2.6,"#c08a2a"],[26.95,21.25,33.05,23.75,2.6,"#2d5786"],[-22.25,-30.05,-19.75,-23.95,2.6,"#2d5786"],[19.75,23.95,22.25,30.05,2.6,"#c08a2a"],[-34.25,-14.05,-31.75,-7.95,2.6,"#a3412c"],[31.75,7.95,34.25,14.05,2.6,"#2c6b70"],[-34.25,-14.05,-31.75,-7.95,5.2,"#c08a2a"],[31.75,7.95,34.25,14.05,5.2,"#2d5786"],[-27.05,-15.25,-20.95,-12.75,2.6,"#2c6b70"],[20.95,12.75,27.05,15.25,2.6,"#a3412c"],[-20.9,-14.6,-19.7,-13.4,1.2,"#8a6a3f"],[19.7,13.4,20.9,14.6,1.2,"#8a6a3f"],[-26.05,-9.25,-19.95,-6.75,2.6,"#a3412c"],[19.95,6.75,26.05,9.25,2.6,"#2c6b70"],[-19.25,-2.05,-16.75,4.05,2.6,"#2c6b70"],[16.75,-4.05,19.25,2.05,2.6,"#a3412c"],[-33.05,4.75,-26.95,7.25,2.6,"#c08a2a"],[26.95,-7.25,33.05,-4.75,2.6,"#2d5786"],[-33.05,7.25,-26.95,9.75,2.6,"#2d5786"],[26.95,-9.75,33.05,-7.25,2.6,"#c08a2a"],[-33.05,7.25,-26.95,9.75,5.2,"#a3412c"],[26.95,-9.75,33.05,-7.25,5.2,"#2c6b70"],[-26.4,5.4,-25.2,6.6,1.2,"#8a6a3f"],[25.2,-6.6,26.4,-5.4,1.2,"#8a6a3f"],[-22.25,13.95,-19.75,20.05,2.6,"#a3412c"],[19.75,-20.05,22.25,-13.95,2.6,"#2c6b70"],[-36.05,19.75,-29.95,22.25,2.6,"#2c6b70"],[29.95,-22.25,36.05,-19.75,2.6,"#a3412c"],[-29.05,25.75,-22.95,28.25,2.6,"#c08a2a"],[22.95,-28.25,29.05,-25.75,2.6,"#2d5786"],[-6.3,-20,-5.7,-16,1.1,"#8d8b86"],[5.7,16,6.3,20,1.1,"#8d8b86"],[-2.5,-22.3,2.5,-21.7,1.1,"#8d8b86"],[-2.5,21.7,2.5,22.3,1.1,"#8d8b86"],[-8.6,-28.6,-7.4,-27.4,1.2,"#8a6a3f"],[7.4,27.4,8.6,28.6,1.2,"#8a6a3f"],[-8.5,-28.5,-7.5,-27.5,2.2,"#8a6a3f"],[7.5,27.5,8.5,28.5,2.2,"#8a6a3f"],[-14.6,-20.6,-13.4,-19.4,1.2,"#8a6a3f"],[13.4,19.4,14.6,20.6,1.2,"#8a6a3f"],[-14.6,-19.4,-13.4,-18.2,1.2,"#8a6a3f"],[13.4,18.2,14.6,19.4,1.2,"#8a6a3f"],[-4.2,-13.6,-1.8,-12.4,1,"#8a6a3f"],[1.8,12.4,4.2,13.6,1,"#8a6a3f"],[-5.7,-4.7,-4.3,-3.3,1.4,"#8a6a3f"],[4.3,3.3,5.7,4.7,1.4,"#8a6a3f"],[-7.1,-4.7,-5.7,-3.3,1.4,"#8a6a3f"],[5.7,3.3,7.1,4.7,1.4,"#8a6a3f"],[-7,-4.6,-5.8,-3.4,2.6,"#8a6a3f"],[5.8,3.4,7,4.6,2.6,"#8a6a3f"],[-12.3,23.5,-11.7,28.5,1.1,"#8d8b86"],[11.7,-28.5,12.3,-23.5,1.1,"#8d8b86"],[-38.6,-2.6,-37.4,-1.4,1.2,"#8a6a3f"],[37.4,1.4,38.6,2.6,1.2,"#8a6a3f"],[-36.85,-30.85,-36.15,-30.15,0.95,"#b03a26"],[36.15,30.15,36.85,30.85,0.95,"#b03a26"],[-35.95,-31.25,-35.25,-30.55,0.95,"#2d5786"],[35.25,30.55,35.95,31.25,0.95,"#c08a2a"],[-36.45,-30.05,-35.75,-29.35,0.95,"#c08a2a"],[35.75,29.35,36.45,30.05,0.95,"#2d5786"],[-15.35,8.65,-14.65,9.35,0.95,"#b03a26"],[14.65,-9.35,15.35,-8.65,0.95,"#b03a26"],[-14.55,9.25,-13.85,9.95,0.95,"#c08a2a"],[13.85,-9.95,14.55,-9.25,0.95,"#2d5786"],[-10.6,-31.5,-9.4,-30.5,0.14,"#6d5a3f"],[9.4,30.5,10.6,31.5,0.14,"#6d5a3f"],[-22.6,22.5,-21.4,23.5,0.14,"#6d5a3f"],[21.4,-23.5,22.6,-22.5,0.14,"#6d5a3f"],[-16.6,-6.5,-15.4,-5.5,0.14,"#6d5a3f"],[15.4,5.5,16.6,6.5,0.14,"#6d5a3f"]];
   var MAPW = 92, MAPH = 72;
   var bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+  /* الخريطة بتاخد أكبر مساحة ممكنة بنفس نسبة أبعادها، وبتتلف 90° لو الشاشة بالطول */
+  function mapToScreen(nx, ny){
+    var m = FL.mr || { x:0, y:0, s:1, rot:false };
+    var s = m.s || 1, x = nx * MAPW - 46, z = ny * MAPH - 36;
+    return m.rot ? { x: m.x + (z + 36) * s, y: m.y + (46 - x) * s }
+                 : { x: m.x + (x + 46) * s, y: m.y + (z + 36) * s };
+  }
   function paintArena(){
     var w = FL.w, h = FL.h, dpr = FL.dpr;
     if(!w || !h || !dpr) return;
@@ -5393,38 +5400,45 @@ three/build/three.module.js:
     var g = bgx;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     var lg = g.createLinearGradient(0, 0, 0, h);
-    lg.addColorStop(0, '#151a20'); lg.addColorStop(1, '#08090b');
+    lg.addColorStop(0, '#1b222a'); lg.addColorStop(.55, '#12171c'); lg.addColorStop(1, '#08090b');
     g.fillStyle = lg; g.fillRect(0, 0, w, h);
-    /* الساحة بتتظبط على الشاشة بنفس نسبة الخريطة (92×72) */
-    var pad = Math.min(w, h) * .03;
-    var s = Math.min((w - pad * 2) / MAPW, (h - pad * 2) / MAPH);
-    var mw = MAPW * s, mh = MAPH * s, mx = (w - mw) / 2, my = (h - mh) / 2;
-    FL.mr = { x:mx, y:my, w:mw, h:mh, s:s };
-    var X = function(x){ return mx + (x + 46) * s; };
-    var Z = function(z){ return my + (z + 36) * s; };
+    var rot = h > w;
+    var pad = Math.min(w, h) * .015;
+    var aw = rot ? MAPH : MAPW, ah = rot ? MAPW : MAPH;
+    var s = Math.min((w - pad * 2) / aw, (h - pad * 2) / ah);
+    var mw = aw * s, mh = ah * s, mx = (w - mw) / 2, my = (h - mh) / 2;
+    FL.mr = { x:mx, y:my, w:mw, h:mh, s:s, rot:rot };
+    var PX = rot ? function(x, z){ return mx + (z + 36) * s; } : function(x, z){ return mx + (x + 46) * s; };
+    var PY = rot ? function(x, z){ return my + (46 - x) * s; } : function(x, z){ return my + (z + 36) * s; };
     /* أرضية خرسانية + خطوط البلاط */
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(mx - 4, my - 4, mw + 8, mh + 8);
     g.fillStyle = '#3c4249'; g.fillRect(mx, my, mw, mh);
-    g.strokeStyle = 'rgba(255,255,255,.045)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1;
+    var q;
     for(var gx = -46; gx <= 46; gx += 11.5){
-      g.beginPath(); g.moveTo(X(gx), my); g.lineTo(X(gx), my + mh); g.stroke();
+      g.beginPath(); q = [PX(gx, -36), PY(gx, -36)]; g.moveTo(q[0], q[1]);
+      q = [PX(gx, 36), PY(gx, 36)]; g.lineTo(q[0], q[1]); g.stroke();
     }
     for(var gz = -36; gz <= 36; gz += 12){
-      g.beginPath(); g.moveTo(mx, Z(gz)); g.lineTo(mx + mw, Z(gz)); g.stroke();
+      g.beginPath(); q = [PX(-46, gz), PY(-46, gz)]; g.moveTo(q[0], q[1]);
+      q = [PX(46, gz), PY(46, gz)]; g.lineTo(q[0], q[1]); g.stroke();
     }
     /* الحاويات والجدران والأرفف — من الخلف للأمام */
     var list = PORTMAP.slice().sort(function(a, b){ return a[1] - b[1]; });
     for(var i = 0; i < list.length; i++){
-      var b = list[i], x0 = X(b[0]), z0 = Z(b[1]), x1 = X(b[2]), z1 = Z(b[3]);
-      var bw = Math.max(1, x1 - x0), bh = Math.max(1, z1 - z0);
+      var b = list[i];
+      var ax = PX(b[0], b[1]), ay = PY(b[0], b[1]);
+      var bx = PX(b[2], b[3]), by = PY(b[2], b[3]);
+      var rx = Math.min(ax, bx), ry = Math.min(ay, by);
+      var bw = Math.max(1, Math.abs(bx - ax)), bh = Math.max(1, Math.abs(by - ay));
       g.fillStyle = 'rgba(0,0,0,.30)';
-      g.fillRect(x0 + b[4] * s * .10, z0 + b[4] * s * .10, bw, bh);
+      g.fillRect(rx + b[4] * s * .10, ry + b[4] * s * .10, bw, bh);
       g.fillStyle = b[5];
-      g.fillRect(x0, z0, bw, bh);
+      g.fillRect(rx, ry, bw, bh);
       g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1;
-      g.strokeRect(x0 + .5, z0 + .5, bw - 1, bh - 1);
+      g.strokeRect(rx + .5, ry + .5, bw - 1, bh - 1);
       g.strokeStyle = 'rgba(255,255,255,.16)';
-      g.beginPath(); g.moveTo(x0 + .5, z0 + .5); g.lineTo(x0 + bw - .5, z0 + .5); g.stroke();
+      g.beginPath(); g.moveTo(rx + .5, ry + .5); g.lineTo(rx + bw - .5, ry + .5); g.stroke();
     }
     g.strokeStyle = 'rgba(224,180,102,.35)'; g.lineWidth = 1.5;
     g.strokeRect(mx + .5, my + .5, mw - 1, mh - 1);
