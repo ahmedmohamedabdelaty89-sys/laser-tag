@@ -1416,7 +1416,11 @@ body.debug #gpuChip{display:block;}
 
   startBtn.addEventListener('click', startGame);
   againBtn.addEventListener('click', startGame);
-  changeColorBtn.addEventListener('click', backToStart);
+  changeColorBtn.addEventListener('click', function () {
+    /* لما تفتح من القايمة الجديدة: الزرار يرجّع للقايمة بدل شاشة البداية القديمة */
+    if (/auto=1/.test(location.search)) { location.href = 'index.html'; return; }
+    backToStart();
+  });
   shootBtn.addEventListener('click', shoot);
   if (retryCam) retryCam.addEventListener('click', startCamera);
   if (liteBtn) liteBtn.addEventListener('click', cycleQuality);
@@ -2103,6 +2107,30 @@ body.debug #gpuChip{display:block;}
   };
 })();
 
+</script>
+<script>
+/* فتح مباشر من القايمة الجديدة: index.html?… → camera.html?auto=1&p=1|2 */
+(function(){
+  var q = location.search || '';
+  if (!/auto=1/.test(q)) return;
+  var duel = /p=2/.test(q), t0 = Date.now();
+  try{
+    if (duel && window.__lt && window.__lt.setMode) window.__lt.setMode('duel');
+    var ss = document.getElementById('startScreen');
+    if (ss) ss.className = 'screen hidden';
+    var cc = document.getElementById('changeColorBtn');
+    if (cc) cc.textContent = 'رجوع للقايمة';
+  }catch(e){}
+  function go(){
+    var st = window.__lt && window.__lt.state;
+    try{
+      if (st && (st.camOk || st.camOff || st.world === '3d') && st.phase !== 'play'){ window.__lt.start(); return; }
+      if (Date.now() - t0 > 9000 && st && st.phase !== 'play'){ window.__lt.start(); return; }
+    }catch(e){}
+    setTimeout(go, 250);
+  }
+  setTimeout(go, 150);
+})();
 </script>
 </body>
 </html>
