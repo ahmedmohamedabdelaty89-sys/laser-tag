@@ -253,9 +253,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   .cf-brand b{width:22px;height:22px;display:grid;place-items:center;color:#F26A21;font-size:16px;line-height:1}
   .cf-icons{display:flex;gap:8px}
   .cf-id{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
-  .cf-prof{display:flex;flex-direction:column;gap:1px;align-items:flex-start;background:none;border:0;
-    padding:0;cursor:pointer;font-family:inherit;color:#fff;text-align:right}
-  .cf-prof:active{opacity:.7}
+  .cf-prof{display:flex;flex-direction:column;gap:1px;align-items:flex-start;color:#fff;text-align:right}
   .cf-prof .pl{font-size:9px;font-weight:700;letter-spacing:.22em;color:#8E8A82}
   .cf-prof .pn{display:flex;align-items:center;gap:6px}
   .cf-prof .pn b{font-size:16px;font-weight:800;letter-spacing:.01em}
@@ -316,6 +314,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   .cf-row[aria-pressed="true"]{border-color:rgba(242,106,33,.7);color:#fff}
   .cf-row[aria-pressed="true"] b{color:#F26A21}
   .cf-hint{font-size:12px;line-height:1.7;color:#9B968D;margin-top:6px}
+  .cf-seg{display:flex;gap:8px;margin-top:6px}
+  .cf-seg button{flex:1;min-height:40px;padding:6px 8px;background:rgba(255,255,255,.04);
+    border:1px solid rgba(255,255,255,.10);font-family:inherit;font-size:13px;font-weight:700;color:#CFCAC1;cursor:pointer}
+  .cf-seg button[aria-pressed="true"]{border-color:rgba(242,106,33,.75);color:#fff;background:rgba(242,106,33,.10)}
   .cf-input{width:100%;margin-top:6px;height:46px;padding:0 12px;background:rgba(255,255,255,.05);
     border:1px solid rgba(255,255,255,.16);color:#fff;font-family:inherit;font-size:16px;font-weight:700;outline:none}
   .cf-input:focus{border-color:rgba(242,106,33,.75)}
@@ -5094,10 +5096,10 @@ three/build/three.module.js:
   <div class="cf-top">
     <div class="cf-id">
       <div class="cf-brand"><b>◤</b>PORT ARENA</div>
-      <button class="cf-prof" id="cfProf" type="button" aria-label="تعديل اسم اللاعب">
+      <div class="cf-prof">
         <span class="pl">المالك</span>
-        <span class="pn"><b id="cfName">أحمد محمد عبد العاطي</b><svg viewBox="0 0 24 24"><path d="M4 20h4l9.4-9.4a2.1 2.1 0 00-3-3L5 17v3z"/></svg></span>
-      </button>
+        <span class="pn"><b id="cfName">أحمد محمد عبد العاطي</b></span>
+      </div>
     </div>
     <div class="cf-icons">
       <button class="cf-ic" id="aSound" type="button" aria-pressed="true" aria-label="الصوت">
@@ -5144,15 +5146,7 @@ three/build/three.module.js:
       <div><b id="cfWins" class="num">0</b><span>مرات الفوز</span></div>
       <div><b id="cfKills" class="num">0</b><span>القتلات</span></div>
     </div>
-    <div class="cf-map"><div class="th"></div><div class="tx"><span>الخريطة الحالية</span><b>ساحة الميناء</b></div></div>
-  </div>
-
-  <div class="cf-sheet" id="shName">
-    <div class="box">
-      <div class="hd"><b>اسم اللاعب</b><button data-close type="button" aria-label="قفل">✕</button></div>
-      <input class="cf-input" id="cfNameIn" type="text" maxlength="28" autocomplete="off" placeholder="اكتب اسمك">
-      <button class="cf-row" id="cfNameSave" type="button">حفظ</button>
-    </div>
+    <div class="cf-map"><div class="th"></div><div class="tx"><span>الخريطة الحالية</span><b id="cfMapName">ساحة الميناء</b></div></div>
   </div>
 
   <div class="cf-sheet" id="shModes"><div class="box">
@@ -5161,6 +5155,11 @@ three/build/three.module.js:
       <button data-v="flat" aria-pressed="true" type="button">لعبة عادية<i>موجات · 2D</i></button>
       <button data-v="3d" aria-pressed="false" type="button">عالم 3D<i>ساحة كاملة</i></button>
       <button data-v="cam" aria-pressed="false" type="button">الكاميرا<i>ليزر بالكاميرا</i></button>
+    </div>
+    <div class="cf-hint">الساحة</div>
+    <div class="cf-seg" id="cfMaps">
+      <button data-m="0" aria-pressed="true" type="button">ساحة الميناء</button>
+      <button data-m="1" aria-pressed="false" type="button">الساحة الشرقية</button>
     </div>
   </div></div>
 
@@ -5412,11 +5411,12 @@ three/build/three.module.js:
   /* ---------- firing ---------- */
   var reloadT = null;
   function paintAmmo(){
-    var sg = (V.view === 'flat' && typeof FL !== 'undefined' && FL.gun === 'shotgun');
-    var n = sg ? 5 : V.maxAmmo, left = sg ? Math.max(0, FL.gt) : V.ammo;
+    var sg = (V.view === 'flat' && typeof FL !== 'undefined' && FL.gun !== 'pistol');
+    var g = sg ? gunOf() : GUNS.pistol;
+    var n = sg ? g.ammo : V.maxAmmo, left = sg ? Math.max(0, FL.gt) : V.ammo;
     $('aAmmo').textContent = ar(left);
     var lbl = document.querySelector('#hudA .ammo span');
-    if(lbl) lbl.textContent = sg ? 'شوزن' : ('من ' + ar(V.maxAmmo));
+    if(lbl) lbl.textContent = sg ? g.n : ('من ' + ar(V.maxAmmo));
     var pips = $('aPips');
     if(pips.children.length !== n){
       pips.innerHTML = '';
@@ -5426,7 +5426,7 @@ three/build/three.module.js:
   }
   function fire(){
     if(!V.playing || V.paused || V.ended) return;
-    var sg = (V.view === 'flat' && typeof FL !== 'undefined' && FL.gun === 'shotgun');
+    var sg = (V.view === 'flat' && typeof FL !== 'undefined' && FL.gun !== 'pistol');
     if(!sg){
       if(V.reloading) return;
       if(V.ammo <= 0){ reload(); return; }
@@ -5666,7 +5666,7 @@ three/build/three.module.js:
     });
   });
   /* ---------- شيتات القايمة الجديدة ---------- */
-  var cfSheets = ['shModes', 'shHues', 'shCtrl', 'shSet', 'shName'];
+  var cfSheets = ['shModes', 'shHues', 'shCtrl', 'shSet'];
   function cfClose(){
     for(var i = 0; i < cfSheets.length; i++){
       var el = $(cfSheets[i]); if(el) el.classList.remove('on');
@@ -5685,30 +5685,27 @@ three/build/three.module.js:
     if(b) b.textContent = ar(k);
   }
   function cfModeLabel(){
-    var map = { flat:'موجات · ساحة الميناء', '3d':'عالم 3D · ساحة الميناء', cam:'الكاميرا · ليزر مباشر' };
+    var arena = mapName();
+    var map = { flat:'موجات · ' + arena, '3d':'عالم 3D · ساحة الميناء', cam:'الكاميرا · ليزر مباشر' };
     var m = $('cfMode'), l = $('cfModeLv');
     if(m) m.textContent = map[V.view] || map.flat;
     if(l) l.textContent = V.view === '3d' ? 'عالم 3D' : (V.view === 'cam' ? 'الكاميرا' : 'لعبة عادية');
   }
-  /* ---------- اسم اللاعب (الملف الشخصي) ---------- */
-  var PNAME = 'أحمد محمد عبد العاطي';
-  try{ PNAME = localStorage.getItem('lt.name') || PNAME; }catch(e){}
-  function cfNamePaint(){ var n = $('cfName'); if(n) n.textContent = PNAME; }
-  $('cfProf').addEventListener('click', function(){
-    var i = $('cfNameIn');
-    if(i){ i.value = PNAME; }
-    cfOpen('shName');
-    if(i) setTimeout(function(){ try{ i.focus(); i.select(); }catch(e){} }, 60);
-  });
-  $('cfNameSave').addEventListener('click', function(){
-    var i = $('cfNameIn'), v = i ? String(i.value || '').trim().slice(0, 28) : '';
-    if(v){ PNAME = v; try{ localStorage.setItem('lt.name', PNAME); }catch(e){} }
-    cfNamePaint();
-    beep(660, .05, 'triangle', .035);
-    cfClose();
-  });
+  /* ---------- اسم المالك (ثابت) ---------- */
+  var OWNER = 'أحمد محمد عبد العاطي';
+  function cfNamePaint(){ var n = $('cfName'); if(n) n.textContent = OWNER; }
   $('aFriends').addEventListener('click', function(){ beep(600, .05, 'triangle', .04); showDuoSetup(); });
   $('aMatch').addEventListener('click', function(){ cfOpen('shModes'); });
+  $('cfMaps').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var m = +b.dataset.m || 0;
+    if(m === MSEL) return;
+    MSEL = m;
+    try{ localStorage.setItem('lt.map', String(MSEL)); }catch(e){}
+    mapPaint();
+    if(FL.w) paintArena();
+    beep(600, .05, 'triangle', .035);
+  });
   $('aMode').addEventListener('click', function(){ cfOpen('shHues'); });
   $('aControls').addEventListener('click', function(){ cfOpen('shCtrl'); });
   $('aSettings').addEventListener('click', function(){ cfOpen('shSet'); });
@@ -5982,16 +5979,27 @@ three/build/three.module.js:
   }
   function spawnPickup(){
     FL.pk.on = true; FL.pk.t = 10;
+    FL.pk.kind = Math.random() < .5 ? 'shotgun' : 'smg';
     FL.pk.x = .22 + Math.random() * .56;
     FL.pk.y = .38 + Math.random() * .24;
   }
-  function takeShotgun(){
-    FL.gun = 'shotgun'; FL.gt = 5;
-    waveBanner('شوزن', '٥ طلقات · تصويب أوسع وضرر أعلى');
+  /* جدول الأسلحة: المسدس الأساسي + بيك-أب شوزن (قريب، ضرر عالي) + رشاش (سريع، ذخيرة كتير) */
+  var GUNS = {
+    pistol:  { n:'مسدس',  dmg:34, aim:.25, ammo:0,  col:'#E0B466' },
+    shotgun: { n:'شوزن',  dmg:60, aim:.40, ammo:5,  col:'#F0A24A' },
+    smg:     { n:'رشاش',  dmg:18, aim:.20, ammo:12, col:'#7FC8E8' }
+  };
+  function gunOf(){ return GUNS[FL.gun] || GUNS.pistol; }
+  function takeGun(kind){
+    var g = GUNS[kind] || GUNS.shotgun;
+    FL.gun = kind in GUNS ? kind : 'shotgun'; FL.gt = g.ammo;
+    if(FL.gun === 'shotgun') waveBanner('شوزن', '٥ طلقات · تصويب أوسع وضرر أعلى');
+    else waveBanner('رشاش', '١٢ طلقة · إطلاق سريع وتصويب أدق');
     beep(520, .07, 'square', .04);
     setTimeout(function(){ beep(790, .09, 'square', .035); }, 85);
     paintAmmo();
   }
+  function takeShotgun(){ takeGun('shotgun'); }
   function endShotgun(){
     FL.gun = 'pistol'; FL.gt = 0;
     V.ammo = V.maxAmmo; V.reloading = false;
@@ -6001,14 +6009,14 @@ three/build/three.module.js:
   function flatLocked(){
     if(FL.over || FL.e.hp <= 0) return false;
     var br = box.getBoundingClientRect(), ch = flatChest();
-    var m = (FL.gun === 'shotgun') ? .40 : .25;   /* الشوزن بيصوّب أوسع */
+    var m = gunOf().aim;   /* كل سلاح له هامش تصويب */
     return ch.x > br.left + br.width * m && ch.x < br.right - br.width * m &&
            ch.y > br.top + br.height * m && ch.y < br.bottom - br.height * m;
   }
   function flatHit(){
-    if(overPickup()){ FL.pk.on = false; FL.pk.cool = 18; takeShotgun(); return true; }
+    if(overPickup()){ FL.pk.on = false; FL.pk.cool = 18; takeGun(FL.pk.kind || 'shotgun'); return true; }
     if(!flatLocked()) return false;
-    FL.e.hp -= (FL.gun === 'shotgun') ? 60 : 34; FL.e.hit = .16;
+    FL.e.hp -= gunOf().dmg; FL.e.hit = .16;
     if(FL.e.hp <= 0){
       FL.e.hp = 0; FL.e.dead = .55; FL.resT = 1.15; FL.kills++; FL.got++;
       FL.score += 100;
@@ -6059,6 +6067,28 @@ three/build/three.module.js:
   }
   /* ساحة «لعبة عادية» = خريطة Port Arena الأصلية (نفس تخطيط src/world.js وألوان الحاويات) */
   var PORTMAP=[[-46,35,46,36,4.5,"#8f8a80"],[-46,-36,-45,36,4.5,"#8f8a80"],[45,-36,46,36,4.5,"#8f8a80"],[-10,-8.3,-2,-7.7,5.5,"#a89c8a"],[2,-8.3,10,-7.7,5.5,"#a89c8a"],[-10.3,-8,-9.7,-2,5.5,"#a89c8a"],[-10.3,2,-9.7,8,5.5,"#a89c8a"],[-10,7.7,-2,8.3,5.5,"#a89c8a"],[2,7.7,10,8.3,5.5,"#a89c8a"],[9.7,-8,10.3,-2,5.5,"#a89c8a"],[9.7,2,10.3,8,5.5,"#a89c8a"],[-3,-0.5,3,0.5,2.4,"#6d6a63"],[-33.05,-26.25,-26.95,-23.75,2.6,"#a3412c"],[26.95,23.75,33.05,26.25,2.6,"#2c6b70"],[-33.05,-26.25,-26.95,-23.75,5.2,"#2c6b70"],[26.95,23.75,33.05,26.25,5.2,"#a3412c"],[-33.05,-23.75,-26.95,-21.25,2.6,"#c08a2a"],[26.95,21.25,33.05,23.75,2.6,"#2d5786"],[-22.25,-30.05,-19.75,-23.95,2.6,"#2d5786"],[19.75,23.95,22.25,30.05,2.6,"#c08a2a"],[-34.25,-14.05,-31.75,-7.95,2.6,"#a3412c"],[31.75,7.95,34.25,14.05,2.6,"#2c6b70"],[-34.25,-14.05,-31.75,-7.95,5.2,"#c08a2a"],[31.75,7.95,34.25,14.05,5.2,"#2d5786"],[-27.05,-15.25,-20.95,-12.75,2.6,"#2c6b70"],[20.95,12.75,27.05,15.25,2.6,"#a3412c"],[-20.9,-14.6,-19.7,-13.4,1.2,"#8a6a3f"],[19.7,13.4,20.9,14.6,1.2,"#8a6a3f"],[-26.05,-9.25,-19.95,-6.75,2.6,"#a3412c"],[19.95,6.75,26.05,9.25,2.6,"#2c6b70"],[-19.25,-2.05,-16.75,4.05,2.6,"#2c6b70"],[16.75,-4.05,19.25,2.05,2.6,"#a3412c"],[-33.05,4.75,-26.95,7.25,2.6,"#c08a2a"],[26.95,-7.25,33.05,-4.75,2.6,"#2d5786"],[-33.05,7.25,-26.95,9.75,2.6,"#2d5786"],[26.95,-9.75,33.05,-7.25,2.6,"#c08a2a"],[-33.05,7.25,-26.95,9.75,5.2,"#a3412c"],[26.95,-9.75,33.05,-7.25,5.2,"#2c6b70"],[-26.4,5.4,-25.2,6.6,1.2,"#8a6a3f"],[25.2,-6.6,26.4,-5.4,1.2,"#8a6a3f"],[-22.25,13.95,-19.75,20.05,2.6,"#a3412c"],[19.75,-20.05,22.25,-13.95,2.6,"#2c6b70"],[-36.05,19.75,-29.95,22.25,2.6,"#2c6b70"],[29.95,-22.25,36.05,-19.75,2.6,"#a3412c"],[-29.05,25.75,-22.95,28.25,2.6,"#c08a2a"],[22.95,-28.25,29.05,-25.75,2.6,"#2d5786"],[-6.3,-20,-5.7,-16,1.1,"#8d8b86"],[5.7,16,6.3,20,1.1,"#8d8b86"],[-2.5,-22.3,2.5,-21.7,1.1,"#8d8b86"],[-2.5,21.7,2.5,22.3,1.1,"#8d8b86"],[-8.6,-28.6,-7.4,-27.4,1.2,"#8a6a3f"],[7.4,27.4,8.6,28.6,1.2,"#8a6a3f"],[-8.5,-28.5,-7.5,-27.5,2.2,"#8a6a3f"],[7.5,27.5,8.5,28.5,2.2,"#8a6a3f"],[-14.6,-20.6,-13.4,-19.4,1.2,"#8a6a3f"],[13.4,19.4,14.6,20.6,1.2,"#8a6a3f"],[-14.6,-19.4,-13.4,-18.2,1.2,"#8a6a3f"],[13.4,18.2,14.6,19.4,1.2,"#8a6a3f"],[-4.2,-13.6,-1.8,-12.4,1,"#8a6a3f"],[1.8,12.4,4.2,13.6,1,"#8a6a3f"],[-5.7,-4.7,-4.3,-3.3,1.4,"#8a6a3f"],[4.3,3.3,5.7,4.7,1.4,"#8a6a3f"],[-7.1,-4.7,-5.7,-3.3,1.4,"#8a6a3f"],[5.7,3.3,7.1,4.7,1.4,"#8a6a3f"],[-7,-4.6,-5.8,-3.4,2.6,"#8a6a3f"],[5.8,3.4,7,4.6,2.6,"#8a6a3f"],[-12.3,23.5,-11.7,28.5,1.1,"#8d8b86"],[11.7,-28.5,12.3,-23.5,1.1,"#8d8b86"],[-38.6,-2.6,-37.4,-1.4,1.2,"#8a6a3f"],[37.4,1.4,38.6,2.6,1.2,"#8a6a3f"],[-36.85,-30.85,-36.15,-30.15,0.95,"#b03a26"],[36.15,30.15,36.85,30.85,0.95,"#b03a26"],[-35.95,-31.25,-35.25,-30.55,0.95,"#2d5786"],[35.25,30.55,35.95,31.25,0.95,"#c08a2a"],[-36.45,-30.05,-35.75,-29.35,0.95,"#c08a2a"],[35.75,29.35,36.45,30.05,0.95,"#2d5786"],[-15.35,8.65,-14.65,9.35,0.95,"#b03a26"],[14.65,-9.35,15.35,-8.65,0.95,"#b03a26"],[-14.55,9.25,-13.85,9.95,0.95,"#c08a2a"],[13.85,-9.95,14.55,-9.25,0.95,"#2d5786"],[-10.6,-31.5,-9.4,-30.5,0.14,"#6d5a3f"],[9.4,30.5,10.6,31.5,0.14,"#6d5a3f"],[-22.6,22.5,-21.4,23.5,0.14,"#6d5a3f"],[21.4,-23.5,22.6,-22.5,0.14,"#6d5a3f"],[-16.6,-6.5,-15.4,-5.5,0.14,"#6d5a3f"],[15.4,5.5,16.6,6.5,0.14,"#6d5a3f"]];
+  /* الساحة التانية: مساحة وسط مفتوحة وحاويات على الأطراف */
+  var PORTMAP2=[
+    [-46,35,46,36,4.5,"#8f8a80"],[-46,-36,-45,36,4.5,"#8f8a80"],[45,-36,46,36,4.5,"#8f8a80"],
+    [-42,-28,-24,-22,5,"#3f6f6a"],[-20,-30,-6,-24,5,"#2f5a7a"],[10,-29,26,-23,5,"#7a4a35"],[30,-26,42,-20,5,"#4a5a6a"],
+    [-42,22,-28,28,5,"#7a4a35"],[-24,20,-10,26,5,"#3f6f6a"],[14,21,30,27,5,"#2f5a7a"],[34,24,42,30,5,"#4a5a6a"],
+    [-8,-6,8,-2,6,"#6b6f78"],[-8,2,8,6,6,"#6b6f78"],
+    [-34,-10,-26,10,5,"#2f5a7a"],[-30,12,-22,20,4,"#3f6f6a"],
+    [26,-12,34,8,5,"#7a4a35"],[22,14,30,20,4,"#2f5a7a"],
+    [-14,-18,-2,-13,4,"#4a5a6a"],[4,-18,16,-13,4,"#4a5a6a"],
+    [-16,12,-4,17,4,"#3f6f6a"],[6,12,18,17,4,"#7a4a35"]
+  ];
+  var MAPS = [{ n:'ساحة الميناء', d:PORTMAP }, { n:'الساحة الشرقية', d:PORTMAP2 }];
+  var MSEL = 0;
+  try{ MSEL = Math.min(MAPS.length - 1, Math.max(0, +localStorage.getItem('lt.map') || 0)); }catch(e){}
+  function mapData(){ try{ return (MAPS[MSEL] || MAPS[0]).d; }catch(e){ return PORTMAP; } }
+  function mapName(){ try{ return (MAPS[MSEL] || MAPS[0]).n; }catch(e){ return 'ساحة الميناء'; } }
+  function mapPaint(){
+    var n = $('cfMapName'); if(n) n.textContent = mapName();
+    var seg = $('cfMaps');
+    if(seg){ [].forEach.call(seg.children, function(b){ b.setAttribute('aria-pressed', String(+b.dataset.m === MSEL)); }); }
+    cfModeLabel();
+  }
   var MAPW = 92, MAPH = 72;
   var bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
   /* الخريطة بتاخد أكبر مساحة ممكنة بنفس نسبة أبعادها، وبتتلف 90° لو الشاشة بالطول */
@@ -6099,7 +6129,7 @@ three/build/three.module.js:
       q = [PX(46, gz), PY(46, gz)]; g.lineTo(q[0], q[1]); g.stroke();
     }
     /* الحاويات والجدران والأرفف — من الخلف للأمام */
-    var list = PORTMAP.slice().sort(function(a, b){ return a[1] - b[1]; });
+    var list = mapData().slice().sort(function(a, b){ return a[1] - b[1]; });
     for(var i = 0; i < list.length; i++){
       var b = list[i];
       var ax = PX(b[0], b[1]), ay = PY(b[0], b[1]);
@@ -6168,12 +6198,14 @@ three/build/three.module.js:
     var pulse = .55 + .45 * Math.sin(performance.now() / 240);
     fx.save();
     fx.translate(p.x, p.y);
-    fx.strokeStyle = 'rgba(224,180,102,' + (.30 + .45 * pulse).toFixed(2) + ')';
+    var gc = (GUNS[FL.pk.kind] || GUNS.shotgun).col;
+    var gr = parseInt(gc.substr(1, 2), 16), gg = parseInt(gc.substr(3, 2), 16), gb = parseInt(gc.substr(5, 2), 16);
+    fx.strokeStyle = 'rgba(' + gr + ',' + gg + ',' + gb + ',' + (.30 + .45 * pulse).toFixed(2) + ')';
     fx.lineWidth = 2;
     fx.beginPath(); fx.arc(0, 0, r * (1.35 + .14 * pulse), 0, 6.2832); fx.stroke();
     fx.fillStyle = 'rgba(0,0,0,.5)'; fx.fillRect(-r, -r, r * 2, r * 2);
-    fx.fillStyle = '#332a1a'; fx.fillRect(-r, -r, r * 2, r * 2);
-    fx.strokeStyle = '#E0B466'; fx.lineWidth = 2;
+    fx.fillStyle = '#1b1f26'; fx.fillRect(-r, -r, r * 2, r * 2);
+    fx.strokeStyle = gc; fx.lineWidth = 2;
     fx.strokeRect(-r, -r, r * 2, r * 2);
     fx.beginPath(); fx.moveTo(-r * .62, r * .30); fx.lineTo(r * .62, -r * .38); fx.stroke();
     fx.beginPath(); fx.moveTo(r * .06, -r * .62); fx.lineTo(r * .44, -r * .18); fx.stroke();
@@ -6575,7 +6607,7 @@ three/build/three.module.js:
   document.body.classList.toggle('m3d', V.view === '3d');
   document.body.classList.toggle('flat', V.view === 'flat');
   if(V.view === 'flat') flatReset();
-  cfModeLabel();
+  mapPaint();
   cfNamePaint();
   paintAmmo();
   showMenu(false);
