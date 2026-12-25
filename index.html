@@ -4762,6 +4762,7 @@ three/build/three.module.js:
     <div class="seg" id="aView">
       <button data-v="3d" aria-pressed="true" type="button">3D</button>
       <button data-v="flat" aria-pressed="false" type="button">لعبة عادية</button>
+      <button data-v="cam" type="button">الكاميرا</button>
     </div>
     <div class="rowlab"><span class="l">لون الخصم</span><span class="v" id="aHueName">أحمر</span></div>
     <div class="sws" id="aHues">
@@ -5130,6 +5131,7 @@ three/build/three.module.js:
   /* ---------- menu wiring ---------- */
   $('aView').addEventListener('click', function(e){
     var b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.v === 'cam'){ location.href = 'camera.html'; return; }
     V.view = b.dataset.v;
     [].forEach.call(this.children, function(x){ x.setAttribute('aria-pressed', x === b); });
     document.body.classList.toggle('m3d', V.view === '3d');
