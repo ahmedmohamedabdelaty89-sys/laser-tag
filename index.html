@@ -213,6 +213,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
   #endA .st{flex:1;background:var(--panel2);border:1px solid var(--line);padding:8px 4px;text-align:center}
   #endA .st b{display:block;font-size:23px;font-weight:700;color:var(--ink)}
   #endA .st span{font-size:11px;color:var(--dim);font-weight:700}
+  #endA .best{width:100%;margin-top:9px;padding:7px 10px;text-align:center;font-size:12.5px;font-weight:700;
+    color:#A7A198;background:var(--panel2);border:1px solid var(--line)}
+  #endA .best.rec{color:#E8C07A;border-color:rgba(232,192,122,.5);background:rgba(232,192,122,.08)}
 
   /* portrait nudge */
   /* تنبيه لف الموبايل — أوفرلاي في نص الشاشة، واللعبة شغالة ورا */
@@ -320,28 +323,32 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
     .cf-main h1{font-size:clamp(54px,14vw,72px)}
     .cf-list button{min-height:46px}
   }
+  /* العرضي (الوضع الأساسي): العنوان والزرار على جنب، والقايمة على الجنب التاني */
   @media (max-height:560px){
     #menuA{display:none}
     #menuA.on{display:flex}
     .cf-hero{background-position:center 46%}
-    .cf-top{padding-top:6px}
-    .cf-ic{width:34px;height:34px}
-    .cf-main{padding:0 20px 4px;max-width:440px}
-    .cf-main h1{font-size:32px}
-    .cf-tag{margin-top:4px;font-size:10.5px}
-    .cf-play{height:40px;margin-top:7px;font-size:15.5px;width:min(62%,230px);padding:0 16px}
-    .cf-play svg{width:17px;height:17px}
-    .cf-list{margin-top:5px;max-width:420px}
-    .cf-list button{min-height:29px;padding:3px 2px;gap:9px}
-    .cf-list .lt{font-size:12.5px}
-    .cf-list .lv{font-size:10px}
-    .cf-list .lic,.cf-list .lic svg{width:15px;height:15px}
-    .cf-bottom{padding:2px 20px 6px;max-width:440px}
-    .cf-stats b{font-size:15px}
-    .cf-stats span{font-size:8.5px}
-    .cf-map{min-width:120px;padding:3px 5px}
-    .cf-map .th{width:34px;height:24px}
-    .cf-map .tx b{font-size:11px}
+    .cf-top{padding:8px 24px 0}
+    .cf-ic{width:36px;height:36px}
+    .cf-main{display:grid;width:100%;max-width:none;align-self:stretch;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      grid-template-rows:auto auto auto;
+      grid-template-areas:"tt ll" "tg ll" "pb ll";
+      align-content:center;column-gap:34px;padding:0 30px 6px}
+    .cf-main h1{grid-area:tt;font-size:clamp(34px,7.4vh,46px);align-self:end}
+    .cf-tag{grid-area:tg;margin-top:5px;font-size:11.5px;justify-content:flex-start}
+    .cf-play{grid-area:pb;height:46px;margin-top:12px;font-size:17px;width:min(100%,250px);padding:0 20px}
+    .cf-play svg{width:19px;height:19px}
+    .cf-list{grid-area:ll;align-self:center;justify-self:end;width:min(100%,330px);margin-top:0;max-width:none;gap:2px}
+    .cf-list button{min-height:38px;padding:6px 2px;gap:11px}
+    .cf-list .lt{font-size:14px}
+    .cf-list .lic,.cf-list .lic svg{width:17px;height:17px}
+    .cf-bottom{padding:0 24px calc(10px + env(safe-area-inset-bottom));max-width:none}
+    .cf-stats b{font-size:16px}
+    .cf-stats span{font-size:9px}
+    .cf-map{min-width:132px;padding:4px 7px}
+    .cf-map .th{width:38px;height:26px}
+    .cf-map .tx b{font-size:11.5px}
     .cf-map .tx span{font-size:8px}
   }
 
@@ -5139,6 +5146,7 @@ three/build/three.module.js:
       <div class="st"><b id="eDeaths" class="num">0</b><span>موت</span></div>
       <div class="st"><b id="eScore" class="num">0</b><span>النقاط</span></div>
     </div>
+    <div class="best" id="eBest"></div>
     <button class="cta" id="eAgain" type="button">مباراة تانية</button>
     <button class="ghost" id="eMenu" type="button">القايمة</button>
   </div>
@@ -5457,6 +5465,20 @@ three/build/three.module.js:
     syncPause();
   }
   function hideMenu(){ $('menuA').classList.remove('on'); }
+  /* ---------- التقدم المحفوظ: أفضل نتيجة وأعلى موجة ---------- */
+  function bestLoad(){ try{ return JSON.parse(localStorage.getItem('lt.best') || '{}') || {}; }catch(e){ return {}; } }
+  function bestUpdate(score, wave){
+    var b = bestLoad(), rec = false;
+    score = +score || 0; wave = +wave || 0;
+    if(score > (+b.score || 0)){ b.score = score; rec = true; }
+    if(wave > (+b.wave || 0)){ b.wave = wave; rec = true; }
+    try{ localStorage.setItem('lt.best', JSON.stringify({ score: b.score || 0, wave: b.wave || 0 })); }catch(e){}
+    var el = $('eBest'); if(!el) return;
+    var txt = 'أفضل نتيجة ' + ar(b.score || 0);
+    if(b.wave) txt += ' · أعلى موجة ' + ar(b.wave);
+    el.textContent = rec ? ('رقم قياسي جديد · ' + txt) : txt;
+    el.className = rec ? 'best rec' : 'best';
+  }
   function showEnd(st){
     V.ended = true; V.playing = false;
     $('deadA').classList.remove('on');
@@ -5472,6 +5494,7 @@ three/build/three.module.js:
     $('eKills').textContent = ar(st.vals ? st.vals[0] : V.kills);
     $('eDeaths').textContent = ar(st.vals ? st.vals[1] : V.deaths);
     $('eScore').textContent = ar(st.vals ? st.vals[2] : V.kills * 100);
+    bestUpdate(st.vals ? st.vals[2] : V.kills * 100, (V.view === 'flat' && typeof FL !== 'undefined') ? FL.waves : 0);
     $('endA').classList.add('on');
     hud.classList.remove('on');
     syncPause();
