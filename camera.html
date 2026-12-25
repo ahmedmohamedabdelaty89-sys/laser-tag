@@ -1058,7 +1058,7 @@ body.debug #gpuChip{display:block;}
     endScreen.className = 'screen hidden';
     if (state.world === '3d') {
       // Port Arena (النسخة الأصلية) لو WebGL شغال، وإلا المحرك الخفيف
-      if (hasWebGL()) { location.href = 'port.html'; return; }
+      if (hasWebGL()) { location.href = 'index.html'; return; }
       if (window.__lt3d) window.__lt3d.start(state.color);
     }
   }
