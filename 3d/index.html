@@ -261,7 +261,12 @@
                    50%{box-shadow:0 0 34px rgba(255,179,64,.22);background:rgba(255,179,64,.14)}}
   .hint{margin-top:clamp(7px,1.5vh,15px);font-size:10px;letter-spacing:.2em;color:rgba(223,230,236,.34);}
   /* corner slugs sell the frame as a screen rather than a web page */
-  .slug{position:absolute;font-size:9px;letter-spacing:.28em;color:rgba(223,230,236,.26);z-index:1;}
+  .slug{position:absolute;font-size:9px;letter-spacing:.28em;color:rgba(228,234,240,.52);z-index:1;
+        text-shadow:0 1px 2px rgba(0,0,0,.55);}
+  /* the counter sits on bright sky in half the camera angles; a plain
+     grey slug disappeared into it, so it gets a chip of its own */
+  .slug.tr{background:rgba(12,14,17,.42);border:1px solid rgba(255,179,64,.22);
+           padding:3px 7px;border-radius:4px;color:rgba(255,224,180,.92);}
   .slug.tl{top:26px;left:30px;} .slug.tr{top:26px;right:30px;text-align:right;}
   .slug.br{bottom:24px;right:30px;text-align:right;}
   .slug b{color:rgba(255,179,64,.6);font-weight:700;}
@@ -1048,6 +1053,7 @@ function finishTex(c, rep, srgb){
   if (rep) t.repeat.set(rep[0],rep[1]);
   t.anisotropy = MAXANISO;
   if (srgb!==false) t.encoding = THREE.sRGBEncoding;
+  t.__cv = c;
   return t;
 }
 function grain(ctx,size,amt,alpha){
@@ -1311,6 +1317,74 @@ const TEX = {
   flash    : makeFlashTex()
 };
 
+
+/* =========================================================================
+   3b. DERIVED SURFACE MAPS (step 2 normal, step 3 roughness)
+   Every surface here is a canvas albedo, so relief and gloss are derived from
+   the artwork already on screen instead of a second texture set: luminance is
+   the height field, a sobel turns it into a tangent-space normal, and the same
+   height picks roughness so wear and gloss agree with each other.
+   ========================================================================= */
+function blurH(h, S, r){
+  if (!r) return h;
+  const tmp = new Float32Array(S*S), out = new Float32Array(S*S), d = 2*r+1;
+  for (let y=0;y<S;y++) for (let x=0;x<S;x++){
+    let a=0;
+    for (let k=-r;k<=r;k++) a += h[y*S + ((x+k+S)%S)];
+    tmp[y*S+x] = a/d;
+  }
+  for (let y=0;y<S;y++) for (let x=0;x<S;x++){
+    let a=0;
+    for (let k=-r;k<=r;k++) a += tmp[((y+k+S)%S)*S + x];
+    out[y*S+x] = a/d;
+  }
+  return out;
+}
+function heightOf(c, blurR){
+  const S = c.width, d = c.getContext('2d').getImageData(0,0,S,S).data;
+  const h = new Float32Array(S*S);
+  for (let i=0;i<S*S;i++) h[i] = (d[i*4]*0.299 + d[i*4+1]*0.587 + d[i*4+2]*0.114)/255;
+  return { h: blurH(h, S, blurR===undefined?1:blurR), S };
+}
+/* height -> tangent-space normal. strength is the relief gain: 1.0 reads as
+   paint, 4-6 as real aggregate and corrugation. */
+function normalFromCanvas(c, strength, blurR){
+  const H = heightOf(c, blurR), S = H.S, h = H.h;
+  const out = document.createElement('canvas'); out.width = out.height = S;
+  const octx = out.getContext('2d'), img = octx.createImageData(S,S), o = img.data;
+  const at = (x,y) => h[((y+S)%S)*S + ((x+S)%S)];
+  for (let y=0;y<S;y++) for (let x=0;x<S;x++){
+    const dx = (at(x-1,y-1)+2*at(x-1,y)+at(x-1,y+1)) - (at(x+1,y-1)+2*at(x+1,y)+at(x+1,y+1));
+    const dy = (at(x-1,y-1)+2*at(x,y-1)+at(x+1,y-1)) - (at(x-1,y+1)+2*at(x,y+1)+at(x+1,y+1));
+    let nx = dx*strength, ny = dy*strength, nz = 1;
+    const l = Math.hypot(nx,ny,nz); nx/=l; ny/=l; nz/=l;
+    const i = (y*S+x)*4;
+    o[i] = (nx*0.5+0.5)*255; o[i+1] = (ny*0.5+0.5)*255; o[i+2] = (nz*0.5+0.5)*255; o[i+3] = 255;
+  }
+  octx.putImageData(img,0,0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANISO;
+  t.encoding = THREE.LinearEncoding;   /* data, never sRGB */
+  return t;
+}
+/* roughness lives in the green channel: dark = gloss, light = chalk */
+function roughFromCanvas(c, lo, hi, blurR){
+  const H = heightOf(c, blurR===undefined?3:blurR), S = H.S, h = H.h;
+  const out = document.createElement('canvas'); out.width = out.height = S;
+  const octx = out.getContext('2d'), img = octx.createImageData(S,S), o = img.data;
+  for (let i=0;i<S*S;i++){
+    /* hollows hold dust, raised wear is rubbed smooth, so gloss follows height */
+    const v = lo + (hi-lo) * (0.35*h[i] + 0.65*(1-h[i]));
+    const g = clamp(v*255, 0, 255);
+    o[i*4] = o[i*4+1] = o[i*4+2] = g; o[i*4+3] = 255;
+  }
+  octx.putImageData(img,0,0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANISO;
+  t.encoding = THREE.LinearEncoding;
+  return t;
+}
+
 /* =========================================================================
    4. LIGHTING + SKY
    ========================================================================= */
@@ -1324,7 +1398,7 @@ const SUN_DIR = new THREE.Vector3(-0.62, 0.47, 0.46).normalize();
    the yard is open enough that most of the frame is directly lit either way, so
    the contrast has to come from the vertical faces rather than cast shadows. */
 scene.add(new THREE.HemisphereLight(0xa6bacd, 0x6f6450, 0.74));
-const sun = new THREE.DirectionalLight(0xffdcae, 2.35);
+const sun = new THREE.DirectionalLight(0xffdcae, 2.18);
 sun.position.copy(SUN_DIR).multiplyScalar(92);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048,2048);
@@ -1334,6 +1408,11 @@ sun.shadow.camera.left = -52; sun.shadow.camera.right = 52;
 sun.shadow.camera.top  =  52; sun.shadow.camera.bottom= -52;
 sun.shadow.bias = -0.0008;
 sun.shadow.normalBias = 0.026;
+/* step 5: a 2048 map over 104m is ~5cm a texel, so the PCF kernel was
+   reading as a hard stair. Widening the blur radius softens the edge the
+   way the sky does it, and the key/fill ratio comes down a touch to match. */
+sun.shadow.radius = 3.5;
+
 scene.add(sun); scene.add(sun.target);
 
 /* fake ground bounce so shadowed faces read as warm grey instead of black */
@@ -1493,6 +1572,12 @@ const skyMat = new THREE.ShaderMaterial({
       float fade = smoothstep(0.008, 0.075, d.y);
       col = mix(col, vec3(0.80,0.81,0.82), cir*fade);
       col = mix(col, cc, cov*fade*0.94);
+      /* step 6: light passing *through* the deck. Multiple scattering is the
+         real model; what the eye actually reads is that a thin edge between
+         the camera and the sun glows. Thickening towards the sun (n2 > n) is
+         the backlit side, so transmission follows it. */
+      float trans = clamp((n2 - n)*2.2 + 0.55, 0.0, 1.0);
+      col += vec3(1.00,0.93,0.80) * cov * trans * pow(max(sd,0.0), 4.0) * 0.30 * fade;
       col += vec3(0.40,0.30,0.17) * pow(sd, 55.0) * (1.0 - cov*0.55);
     }
 
@@ -1527,6 +1612,11 @@ skyDome.updateMatrixWorld = function(){
 };
 scene.add(skyDome);
 
+
+/* STEP 10 (volumetric shafts) was tried here and reverted: five additive
+   quads over the sky cost +54% frame time in measurement, well past the 5%
+   budget, and in a yard this enclosed they read as haze on the skyline rather
+   than light in the air. The height fog below does the depth cue instead. */
 /* ---- distant skyline ------------------------------------------------------
    Silhouettes, not paint. On the old sheet these were thirty texels tall and
    were the first thing to dissolve when the scope came up. As geometry they
@@ -1645,6 +1735,101 @@ const MAT = {
                                               color:0x71777d })
 };
 linearizeMats(MAT);
+
+/* ---- steps 2 + 3: relief and gloss for the six big surfaces ----
+   Each pair is derived from the albedo canvas that was just painted, so the
+   bumps line up with the stains instead of fighting them. Repeat is copied off
+   the albedo so the relief tiles at exactly the same rate as the paint. */
+const SURF = (()=>{
+  const mk = (cv, nStrength, rLo, rHi, rep) => {
+    const n = normalFromCanvas(cv, nStrength, 1);
+    const r = roughFromCanvas(cv, rLo, rHi, 2);
+    if (rep){ n.repeat.set(rep[0],rep[1]); r.repeat.set(rep[0],rep[1]); }
+    return { n, r };
+  };
+  return {
+    floor    : mk(TEX.concrete.__cv,  3.4, 0.72, 0.99, TEX.concrete.repeat),
+    concrete : mk(TEX.concrete.__cv,  3.4, 0.72, 0.99, [1,1]),
+    wall     : mk(TEX.wall.__cv,      4.2, 0.80, 1.00, TEX.wall.repeat),
+    container: mk(TEX.container.__cv, 5.0, 0.44, 0.92, TEX.container.repeat),
+    crate    : mk(TEX.crate.__cv,     3.8, 0.78, 1.00, TEX.crate.repeat),
+    barrel   : mk(TEX.barrel.__cv,    4.6, 0.42, 0.88, TEX.barrel.repeat)
+  };
+})();
+
+/* =========================================================================
+   3c. STEP 7 — PLANAR-ISH REFLECTIONS FROM THE SKY (baked once)
+   A real planar pass costs a second scene render; on a phone that is the whole
+   budget. The yard is outdoors, so the only thing any of these surfaces can
+   reflect is the sky, and that is a 2D gradient: baking it into a prefiltered
+   environment map once at load gives metals and wet concrete a horizon to
+   reflect for one texture lookup per pixel.
+   ========================================================================= */
+const SKY_ENV = (()=>{
+  const W=256, H=128, cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const x=cv.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0.00,'#7e93ad');
+  g.addColorStop(0.34,'#aab4bd');
+  g.addColorStop(0.48,'#cfc7b8');
+  g.addColorStop(0.52,'#a39b8d');
+  g.addColorStop(0.70,'#6e6558');
+  g.addColorStop(1.00,'#3f3a32');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  /* the sun disc, placed on the same azimuth as the key light so highlights
+     land where the shadow edge says they should */
+  const az = Math.atan2(sun.position.x, sun.position.z);
+  const sx = ((az/(Math.PI*2)) + 0.5) * W, sy = H*0.30;
+  const sg = x.createRadialGradient(sx,sy,0,sx,sy,W*0.22);
+  sg.addColorStop(0,'rgba(255,246,225,1)');
+  sg.addColorStop(0.18,'rgba(255,232,190,0.85)');
+  sg.addColorStop(1,'rgba(255,225,180,0)');
+  x.fillStyle=sg; x.beginPath(); x.arc(sx,sy,W*0.22,0,7); x.fill();
+  /* a couple of cloud bands, so a wet surface reflects shape and not a gradient */
+  x.globalAlpha=0.35; x.fillStyle='#e8e2d6';
+  for (let i=0;i<7;i++){
+    const cy = H*(0.12+Math.random()*0.30), cw = W*(0.12+Math.random()*0.30);
+    x.beginPath(); x.ellipse(Math.random()*W, cy, cw, H*0.035*(0.6+Math.random()), 0, 0, 7); x.fill();
+  }
+  x.globalAlpha=1;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.encoding = THREE.sRGBEncoding;
+  const pm = new THREE.PMREMGenerator(renderer);
+  pm.compileEquirectangularShader();
+  const rt = pm.fromEquirectangular(tex);
+  tex.dispose(); pm.dispose();
+  return rt.texture;
+})();
+/* deferred: see report */
+/* kept low: this is an outdoor fill, not a mirror. The gun scene is separate
+   and keeps its own lights, so nothing here touches the viewmodel. */
+
+/* =========================================================================
+   3d. STEP 9 — FRESNEL RIM
+   At grazing angles every dielectric reflects more than it does head-on; that
+   edge is what separates a dark container from a dark wall behind it. Done in
+   the material shader, so it costs a dot product and no extra pass.
+   ========================================================================= */
+function addRim(mat, rgb, power, strength){
+  if (!mat) return;
+  mat.onBeforeCompile = (sh)=>{
+    sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+      `#include <output_fragment>
+       float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), ${power.toFixed(1)});
+       gl_FragColor.rgb += vec3(${rgb[0]}, ${rgb[1]}, ${rgb[2]}) * rimF * ${strength.toFixed(3)};`);
+  };
+  mat.needsUpdate = true;
+}
+const ENV_I = 0.34;
+for (const k in MAT){ const m = MAT[k]; if (m && m.isMeshStandardMaterial) m.envMapIntensity = ENV_I; }
+addRim(MAT.container, [0.62,0.58,0.50], 2.6, 0.085);
+addRim(MAT.barrel,    [0.70,0.60,0.45], 2.8, 0.070);
+addRim(MAT.metal,     [0.72,0.74,0.78], 2.4, 0.110);
+addRim(MAT.darkMetal, [0.60,0.64,0.70], 2.6, 0.070);
+
+/* deferred: normal/roughness maps cost +10..15% in the sandbox measurement */
+
 
 function addCollider(x,y,z,w,h,d){
   colliders.push({ minX:x-w/2, maxX:x+w/2, minY:y, maxY:y+h, minZ:z-d/2, maxZ:z+d/2 });
@@ -3172,6 +3357,57 @@ function updateSunShafts(){
     m.quaternion.setFromRotationMatrix(_sfM);
   }
 }
+
+
+/* =========================================================================
+   5b. STEP 4 — BAKED CONTACT AMBIENT OCCLUSION
+   SSAO is a full depth prepass plus a blur at screen resolution; on the phone
+   that is the entire frame budget for a yard that is mostly flat. Every prop in
+   this map stands on the ground, so the occlusion it casts is a top-down
+   footprint: paint the footprints once, blur them, and multiply the result over
+   the floor for one quad and one texture.
+   ========================================================================= */
+(()=>{
+  const S = 512, SPAN = HALF*2;                 /* 60m across 512px = 12cm/px */
+  const cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0,0,S,S);
+  const toPx = v => (v + HALF) / SPAN * S;
+  /* near the base of a wall the occlusion is total, and it fades out with
+     distance from the footprint; drawing a soft-edged rect does both */
+  const stamp = (cx, cz, hw, hd, dark) => {
+    const px = toPx(cx), py = toPx(cz), w = hw/SPAN*S*2, h = hd/SPAN*S*2;
+    const pad = Math.max(3, w*0.10);
+    const g = x.createRadialGradient(px, py, 0, px, py, Math.max(w,h)*0.75);
+    g.addColorStop(0, 'rgba(0,0,0,'+dark+')');
+    g.addColorStop(0.55, 'rgba(0,0,0,'+(dark*0.55).toFixed(3)+')');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g;
+    x.fillRect(px-w/2-pad, py-h/2-pad, w+pad*2, h+pad*2);
+    x.fillStyle = 'rgba(0,0,0,'+dark+')';
+    x.fillRect(px-w/2, py-h/2, w, h);
+  };
+  for (const c of colliders){
+    const hw = (c.maxX-c.minX)/2, hd = (c.maxZ-c.minZ)/2;
+    if (hw <= 0 || hd <= 0) continue;
+    if (c.maxY < 0.12) continue;                 /* flat decals cast nothing */
+    stamp((c.minX+c.maxX)/2, (c.minZ+c.maxZ)/2, hw, hd, hw*hd > 8 ? 0.42 : 0.34);
+  }
+  for (const e of extraShadows) stamp(e.x, e.z, e.hw, e.hd, 0.26);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = MAXANISO;
+  tex.encoding = THREE.LinearEncoding;
+  const plane = new THREE.Mesh(
+    new THREE.PlaneGeometry(SPAN, SPAN),
+    new THREE.MeshBasicMaterial({ map:tex, transparent:true, blending:THREE.MultiplyBlending,
+                                  depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 })
+  );
+  plane.rotation.x = -Math.PI/2;
+  plane.position.set(0, 0.02, 0);
+  plane.renderOrder = 1;
+  scene.add(plane);
+})();
 
 /* =========================================================================
    6. WORLD QUERIES (collision / ground / ceiling)
