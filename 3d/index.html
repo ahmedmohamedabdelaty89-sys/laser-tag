@@ -820,6 +820,8 @@ const FOG_COLOR = 0xa39b8d;
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(FOG_COLOR, 0.0074);
 
+const _camHead = new THREE.Vector3(), _camWant = new THREE.Vector3(), _camDir = new THREE.Vector3();
+const _camRay = new THREE.Raycaster();
 const BASE_FOV = 75;
 /* Near at 0.06 against a 400 far gives a 6700:1 depth range and the far side of
    the yard starts to shimmer where two surfaces nearly meet. Nothing solid ever
@@ -1693,7 +1695,7 @@ scene.add(skyDome);
 /* =========================================================================
    5. WORLD / MAP  —  abandoned warehouse district, 60x60
    ========================================================================= */
-const HALF = 30;
+let HALF = 30;
 const colliders  = [];   // AABBs for movement
 const worldSolid = [];   // raycast targets for bullets / LOS
 const groundMesh = [];   // downward raycast (walkable surfaces)
@@ -1892,13 +1894,34 @@ function box(w,h,d,x,y,z,mat,opt){
   return m;
 }
 
+/* =========================================================================
+   5a. MAP REGISTRY — every map builds into WORLD and can be torn down again
+   The yard below used to be a one-shot script at load: meshes went straight to
+   the scene and the collision arrays were filled as a side effect. Six maps
+   means the same code has to run again on a different layout, so the props go
+   into a group that can be emptied and the arrays get cleared with it.
+   ========================================================================= */
+const WORLD = new THREE.Group();
+scene.add(WORLD);
+let contactShadows = null;
+function clearWorld(){
+  for (let i=WORLD.children.length-1;i>=0;i--){
+    const c = WORLD.children[i];
+    WORLD.remove(c);
+    if (c.geometry) c.geometry.dispose();
+  }
+  colliders.length = 0; worldSolid.length = 0; groundMesh.length = 0;
+  ceilMesh.length = 0; mapRects.length = 0; extraShadows.length = 0;
+  contactShadows = null;
+}
+function buildMapSector7(){
 /* ---- floor ---- */
 {
   const g = new THREE.PlaneGeometry(HALF*2+16, HALF*2+16);
   g.rotateX(-PI/2);
   const floor = new THREE.Mesh(g, MAT.floor);
   floor.receiveShadow = true;
-  scene.add(floor);
+  WORLD.add(floor);
   worldSolid.push(floor); groundMesh.push(floor);
 }
 
@@ -2061,7 +2084,7 @@ function box(w,h,d,x,y,z,mat,opt){
   }));
   overlay.position.y = 0.008;
   overlay.renderOrder = 0;
-  scene.add(overlay);
+  WORLD.add(overlay);
 }
 
 /* ---- perimeter: solid collision + chain link visuals ---- */
@@ -2087,7 +2110,7 @@ function box(w,h,d,x,y,z,mat,opt){
   }
   const fence = new THREE.Mesh(mergeGeoms(fenceGeos), MAT.fence);
   fence.castShadow = false; fence.receiveShadow = false;
-  scene.add(fence); worldSolid.push(fence);
+  WORLD.add(fence); worldSolid.push(fence);
 
   /* posts */
   const postGeo = new THREE.CylinderGeometry(0.09,0.09,H+0.35,7);
@@ -2099,7 +2122,7 @@ function box(w,h,d,x,y,z,mat,opt){
   const dm = new THREE.Object3D();
   posts.forEach((p,i)=>{ dm.position.set(p[0],(H+0.35)/2,p[1]); dm.rotation.set(0,0,0); dm.scale.setScalar(1); dm.updateMatrix(); pm.setMatrixAt(i,dm.matrix); });
   pm.castShadow = true; pm.instanceMatrix.needsUpdate=true;
-  scene.add(pm);
+  WORLD.add(pm);
 
   /* top rail, canted barb arms and three strands of wire. A bare mesh panel
      reads as a net; the hardware on top is what makes it a perimeter. */
@@ -2140,9 +2163,9 @@ function box(w,h,d,x,y,z,mat,opt){
       }
     }
     const railMesh = new THREE.Mesh(mergeGeoms(rails.concat(arms)), MAT.darkMetal);
-    railMesh.castShadow = true; scene.add(railMesh);
+    railMesh.castShadow = true; WORLD.add(railMesh);
     const wireMesh = new THREE.Mesh(mergeGeoms(wires), MAT.metal);
-    wireMesh.castShadow = false; scene.add(wireMesh);
+    wireMesh.castShadow = false; WORLD.add(wireMesh);
   }
 
   /* invisible hard walls so nobody escapes */
@@ -2150,11 +2173,11 @@ function box(w,h,d,x,y,z,mat,opt){
   const t=1.2;
   [[0,-HALF-t/2,HALF*2+t*2,t],[0,HALF+t/2,HALF*2+t*2,t]].forEach(([x,z,w,d])=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,12,d),invis);
-    m.position.set(x,6,z); scene.add(m); worldSolid.push(m); addCollider(x,0,z,w,12,d);
+    m.position.set(x,6,z); WORLD.add(m); worldSolid.push(m); addCollider(x,0,z,w,12,d);
   });
   [[-HALF-t/2,0,t,HALF*2+t*2],[HALF+t/2,0,t,HALF*2+t*2]].forEach(([x,z,w,d])=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,12,d),invis);
-    m.position.set(x,6,z); scene.add(m); worldSolid.push(m); addCollider(x,0,z,w,12,d);
+    m.position.set(x,6,z); WORLD.add(m); worldSolid.push(m); addCollider(x,0,z,w,12,d);
   });
 }
 
@@ -2214,7 +2237,7 @@ function box(w,h,d,x,y,z,mat,opt){
   const ramp = new THREE.Mesh(rg, MAT.concrete);
   ramp.position.set(RX, 0, RZ);
   ramp.castShadow = ramp.receiveShadow = true;
-  scene.add(ramp); worldSolid.push(ramp); groundMesh.push(ramp);
+  WORLD.add(ramp); worldSolid.push(ramp); groundMesh.push(ramp);
   mapRects.push({x:RX+rampW/2, z:RZ-rampLen/2, w:rampW, d:rampLen, c:'#5d666e'});
   /* walls down both sides so you can only mount it from the bottom */
   addCollider(RX-0.12, 0, RZ-rampLen/2, 0.26, DECK+0.3, rampLen);
@@ -2236,7 +2259,7 @@ function box(w,h,d,x,y,z,mat,opt){
       r.position.set(sx, DECK/2 + rise, RZ - rampLen/2);
       r.rotation.x = rampAng;
       r.castShadow = true;
-      scene.add(r);
+      WORLD.add(r);
     }
   }
 
@@ -2332,7 +2355,7 @@ function box(w,h,d,x,y,z,mat,opt){
   for (const [mat, geos] of decoMats){
     const m = new THREE.Mesh(mergeGeoms(geos), mat);
     m.castShadow = true; m.receiveShadow = true;
-    scene.add(m); worldSolid.push(m);
+    WORLD.add(m); worldSolid.push(m);
   }
 
   /* painted wall sign — the one piece of large typography in the map */
@@ -2365,7 +2388,7 @@ function box(w,h,d,x,y,z,mat,opt){
       polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3 }));
     sm.position.set(cx+0.4, 6.4, Z0-0.33);
     sm.rotation.y = PI;
-    scene.add(sm);
+    WORLD.add(sm);
   }
 }
 
@@ -2474,7 +2497,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
       polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3, side:THREE.DoubleSide
     }));
     dec.castShadow=false; dec.receiveShadow=true;
-    scene.add(dec);
+    WORLD.add(dec);
   }
 }
 
@@ -2509,7 +2532,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
     mapRects.push({x:p[0],z:p[2],w,d:l,c:'#4e555c'});
   });
   im.instanceMatrix.needsUpdate=true;
-  scene.add(im); worldSolid.push(im); groundMesh.push(im);
+  WORLD.add(im); worldSolid.push(im); groundMesh.push(im);
 }
 
 /* ---- long dividing wall with a breach gap ---- */
@@ -2675,7 +2698,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
     for (const [mat, geos] of buckets){
       const m = new THREE.Mesh(mergeGeoms(geos), mat);
       m.castShadow = m.receiveShadow = true;
-      scene.add(m);
+      WORLD.add(m);
       if (keepSolid.get(mat)) worldSolid.push(m);
       if (keepWalk.get(mat))  groundMesh.push(m);
     }
@@ -2993,7 +3016,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
   for (const [mat, geos] of bucket){
     const m = new THREE.Mesh(mergeGeoms(geos), mat);
     m.castShadow = true; m.receiveShadow = true;
-    scene.add(m); worldSolid.push(m);
+    WORLD.add(m); worldSolid.push(m);
   }
 }
 
@@ -3006,7 +3029,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
    in world units no matter how long the box is (a stretched radial gradient
    does not). Everything merges into one buffer, so this is a single draw call.
    ------------------------------------------------------------------------- */
-const contactShadows = (()=>{
+contactShadows = (()=>{
   const pos = [], alp = [], idx = [];
   let base = 0;
   const FEATHER = 0.62;
@@ -3056,10 +3079,25 @@ const contactShadows = (()=>{
       const m = new THREE.Mesh(g, mat);
       m.frustumCulled = false;
       m.renderOrder = 1;
-      scene.add(m);
+      WORLD.add(m);
     }
   };
 })();
+
+/* every footprint that actually meets the concrete gets a skirt; stacked boxes
+   sit on their neighbour and are skipped */
+for (const c of colliders){
+  if (c.minY > 0.22) continue;
+  const hw = (c.maxX-c.minX)/2, hd = (c.maxZ-c.minZ)/2;
+  if (hw < 0.12 || hd < 0.12) continue;
+  const cx = (c.minX+c.maxX)/2, cz = (c.minZ+c.maxZ)/2;
+  contactShadows.add(cx, cz, hw*0.98, hd*0.98, 0.62);
+  contactShadows.add(cx, cz, hw+0.55, hd+0.55, 0.17);   // wider grime halo
+}
+for (const e of extraShadows) contactShadows.add(e.x, e.z, e.hw, e.hd, e.s);
+contactShadows.build();
+
+}
 
 /* -------------------------------------------------------------------------
    The district beyond the fence. None of this is collidable or shootable — it
@@ -3214,18 +3252,7 @@ const contactShadows = (()=>{
   }
 }
 
-/* every footprint that actually meets the concrete gets a skirt; stacked boxes
-   sit on their neighbour and are skipped */
-for (const c of colliders){
-  if (c.minY > 0.22) continue;
-  const hw = (c.maxX-c.minX)/2, hd = (c.maxZ-c.minZ)/2;
-  if (hw < 0.12 || hd < 0.12) continue;
-  const cx = (c.minX+c.maxX)/2, cz = (c.minZ+c.maxZ)/2;
-  contactShadows.add(cx, cz, hw*0.98, hd*0.98, 0.62);
-  contactShadows.add(cx, cz, hw+0.55, hd+0.55, 0.17);   // wider grime halo
-}
-for (const e of extraShadows) contactShadows.add(e.x, e.z, e.hw, e.hd, e.s);
-contactShadows.build();
+/* contact-shadow skirts are built per map — see buildMapSector7 */
 
 /* -------------------------------------------------------------------------
    Airborne dust.
@@ -3367,7 +3394,7 @@ function updateSunShafts(){
    footprint: paint the footprints once, blur them, and multiply the result over
    the floor for one quad and one texture.
    ========================================================================= */
-(()=>{
+function bakeMapAO(){
   const S = 512, SPAN = HALF*2;                 /* 60m across 512px = 12cm/px */
   const cv = document.createElement('canvas'); cv.width = cv.height = S;
   const x = cv.getContext('2d');
@@ -3406,8 +3433,23 @@ function updateSunShafts(){
   plane.rotation.x = -Math.PI/2;
   plane.position.set(0, 0.02, 0);
   plane.renderOrder = 1;
-  scene.add(plane);
-})();
+  WORLD.add(plane);
+}
+
+/* ---- registry: the yard is map 1; the rest are added below it ---- */
+const MAPS = {
+  sector7: { name:'سكتور ٧',  half:30, spawn:{x:0, z:24}, build: buildMapSector7 }
+};
+let MAP_ID = 'sector7';
+function loadMap(id){
+  const m = MAPS[id] || MAPS.sector7;
+  clearWorld();
+  HALF = m.half;
+  m.build();
+  bakeMapAO();
+  return m;
+}
+loadMap(MAP_ID);
 
 /* =========================================================================
    6. WORLD QUERIES (collision / ground / ceiling)
@@ -4694,6 +4736,36 @@ function rebuildHitMeshes(){
     enemyHitMeshes.push(e.p.hbHead, e.p.hbBody, e.p.hbLegs);
   }
 }
+
+
+/* =========================================================================
+   10b. PLAYER BODY — third person
+   The player used to be a camera with a rifle floating in front of it. Behind
+   the shoulder needs an actual body in the world: the same primitive soldier
+   the enemies are built from, in a darker kit, so the man in the middle of the
+   frame is unmistakably yours and not a hostile.
+   ========================================================================= */
+const PLAYER_BODY = (()=>{
+  const parts = buildEnemyModel();
+  const clothP = E_MAT.cloth.clone(); clothP.color.multiplyScalar(0.72);
+  const vestP  = E_MAT.vest.clone();  vestP.color.multiplyScalar(0.80);
+  const _b = new THREE.Box3(), _sz = new THREE.Vector3();
+  parts.model.traverse(o=>{
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    /* same rule the enemies use: pouches and pads are a pixel of noise in the
+       shadow pass, the torso and limbs are the silhouette that reads */
+    _b.setFromObject(o); _b.getSize(_sz);
+    if (Math.max(_sz.x, _sz.y, _sz.z) < 0.40) o.castShadow = false;
+    if (o.material === E_MAT.cloth) o.material = clothP;
+    else if (o.material === E_MAT.vest) o.material = vestP;
+  });
+  const grp = new THREE.Group();
+  grp.add(parts.model);
+  grp.visible = false;
+  scene.add(grp);
+  return { grp, parts };
+})();
 
 /* =========================================================================
    11. PLAYER + GAME STATE
@@ -6456,17 +6528,63 @@ function updatePlayer(dt){
   /* ADS pins the camera down: bob, lean and shake all shrink toward zero */
   const steady = 1 - 0.82*player.adsEase;
 
-  camera.position.set(
-    player.pos.x + (bobX*0.4 + sX)*steady,
-    player.pos.y + player.eye + (bobY + sY)*steady - player.landShake*0.16,
-    player.pos.z + sX*0.5*steady
-  );
+  /* ---- third-person rig: behind the right shoulder ----
+     The camera keeps the player's own yaw/pitch, so the crosshair still points
+     where the gun points; only the eye moves back and to the side. Aiming pulls
+     the rig in toward the shoulder, and a scoped weapon collapses it to the eye
+     so the scope overlay is still first person. */
+  const rigSide = lerp(0.72, 0.30, player.adsEase) * (scoped ? 0 : 1);
+  const rigBack = lerp(3.45, 1.35, player.adsEase) * (scoped ? 0 : 1);
+  const rigUp   = lerp(0.30, 0.10, player.adsEase) * (scoped ? 0 : 1);
+  const rfx = -Math.sin(player.yaw), rfz = -Math.cos(player.yaw);
+  const rrx =  Math.cos(player.yaw), rrz = -Math.sin(player.yaw);
+  const headX = player.pos.x + (bobX*0.4 + sX)*steady;
+  const headY = player.pos.y + player.eye + (bobY + sY)*steady - player.landShake*0.16;
+  const headZ = player.pos.z + sX*0.5*steady;
+  _camHead.set(headX, headY, headZ);
+  _camWant.set(headX + rrx*rigSide - rfx*rigBack,
+               headY + rigUp,
+               headZ + rrz*rigSide - rfz*rigBack);
+  /* a wall behind the player would put the camera inside it: pull the rig in */
+  let camDist = 0;
+  if (rigBack > 0.01){
+    _camDir.copy(_camWant).sub(_camHead);
+    camDist = _camDir.length();
+    _camDir.divideScalar(camDist || 1);
+    _camRay.set(_camHead, _camDir);
+    _camRay.far = camDist + 0.2;
+    const hit = _camRay.intersectObjects(worldSolid, false);
+    if (hit.length && hit[0].distance < camDist){
+      camDist = Math.max(0.45, hit[0].distance - 0.25);
+      _camWant.copy(_camHead).addScaledVector(_camDir, camDist);
+    }
+  }
+  /* keep the rig out of the floor */
+  if (_camWant.y < player.pos.y + 0.35) _camWant.y = player.pos.y + 0.35;
+  G.camDist = camDist;
+  camera.position.copy(_camWant);
   camera.rotation.set(
     player.pitch + player.recoilPitch - player.landShake*0.10 - (player.mantleTilt||0)
       + sY*0.6*steady + scopeSwayY,
     player.yaw + player.recoilYaw + scopeSwayX,
     (bobR + sR)*steady + ((keys['KeyA']?0.014:0) - (keys['KeyD']?0.014:0))*steady
   );
+
+  /* ---- player body follows the feet, and the legs actually walk ---- */
+  PLAYER_BODY.grp.visible = G.started && camDist > 0.35 && !player.dead;
+  if (PLAYER_BODY.grp.visible){
+    PLAYER_BODY.grp.position.set(player.pos.x, player.pos.y, player.pos.z);
+    PLAYER_BODY.grp.rotation.y = player.yaw;
+    const stride = Math.min(1, speedNow/4.2) * (player.onGround ? 1 : 0.25);
+    const swing = Math.sin(player.stepPhase) * 0.55 * stride;
+    const L = PLAYER_BODY.parts.legs;
+    if (L && L.length === 2){
+      L[0].hip.rotation.x = swing;        L[1].hip.rotation.x = -swing;
+      L[0].knee.rotation.x = Math.max(0,-swing)*0.85;
+      L[1].knee.rotation.x = Math.max(0, swing)*0.85;
+    }
+    PLAYER_BODY.parts.model.rotation.z = (player.crouch ? 0 : 0);
+  }
 
   /* ---- fov ---- */
   const hipFov = BASE_FOV + (player.sprint&&hSpeed>4.5 ? 7.5 : 0) + clamp(hSpeed-5,0,3)*0.6;
@@ -6961,7 +7079,9 @@ function frame(now){
   renderer.setRenderTarget(sceneRT);
   renderer.clear(true,true,true);
   renderer.render(scene, camera);
-  if (G.started){                      /* viewmodel stays hidden on the menus */
+  /* third person: the gun is in the soldier's hands, so the floating viewmodel
+     pass would draw a second rifle across the character's back */
+  if (G.started && (G.camDist||0) <= 0.35){    /* viewmodel only for the scoped/eye view */
     renderer.clearDepth();
     renderer.render(vmScene, vmCamera);
   }
