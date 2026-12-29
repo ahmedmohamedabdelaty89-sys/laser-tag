@@ -232,6 +232,9 @@
       linear-gradient(95deg,rgba(4,6,9,.94) 0%,rgba(4,6,9,.86) 30%,rgba(4,6,9,.48) 56%,rgba(4,6,9,.16) 80%,rgba(4,6,9,.28) 100%);
   }
   /* ---- اختيار الوضع: حملة / مبارزة ---- */
+  #mapTag{font-size:12.5px;line-height:1.5;color:#cfd6e2;opacity:.92;margin:2px 0 clamp(8px,1.6vh,14px);
+    padding:7px 11px;border-inline-start:2px solid #e8d5a8;background:rgba(232,213,168,.07);border-radius:0 8px 8px 0;
+    max-width:min(92vw,560px)}
   #modeRow{display:flex;gap:10px;margin:0 0 clamp(10px,2.2vh,18px);flex-wrap:wrap}
   #modeRow button{
     font:inherit;cursor:pointer;padding:10px 16px;border-radius:10px;
@@ -480,6 +483,7 @@ body.touch #rotA{display:flex}
       <button class="mapbtn" data-map="maze" type="button">المتاهة</button>
       <button class="mapbtn" data-map="roof" type="button">السطح</button>
     </div>
+    <div id="mapTag" dir="rtl">الخريطة الأساسية — حاويات وساحة مستودع</div>
     <div class="cta">اضغط للبدء</div>
     <div class="hint">اقضي على 10 أعداء قبل ما الوقت يخلص</div>
   </div>
@@ -1443,7 +1447,8 @@ const SUN_DIR = new THREE.Vector3(-0.62, 0.47, 0.46).normalize();
    crush the shadow sides, and opening it flattens the containers into the sky —
    the yard is open enough that most of the frame is directly lit either way, so
    the contrast has to come from the vertical faces rather than cast shadows. */
-scene.add(new THREE.HemisphereLight(0xa6bacd, 0x6f6450, 0.74));
+const hemi = new THREE.HemisphereLight(0xa6bacd, 0x6f6450, 0.74);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffdcae, 2.18);
 sun.position.copy(SUN_DIR).multiplyScalar(92);
 sun.castShadow = true;
@@ -3125,6 +3130,7 @@ contactShadows = (()=>{
       const m = new THREE.Mesh(g, mat);
       m.frustumCulled = false;
       m.renderOrder = 1;
+      window.__AO_MAT = mat;
       WORLD.add(m);
     }
   };
@@ -3842,6 +3848,84 @@ function genRoutes(n, half){
   return out;
 }
 let MAP_ROUTES = null;
+
+/* =========================================================================
+   MAP PROFILES — كل خريطة إحساس لعب مختلف، مش لون أرضية مختلف.
+   mood:  إضاءة/ضباب/سماء   ·  ai: مدى الرؤية والعدوانية  ·  count: عدد الأعداء
+   ========================================================================= */
+const MAP_PROFILES = {
+  sector7: { mood:{sun:2.18,sunC:0xffdcae,hemi:0.74,hemiSky:0xa6bacd,hemiGnd:0x6f6450,bounce:0.36,fill:0.28,
+                   fog:0.0074,fogC:0xa39b8d,sky:['#2f4055','#5c6d7c','#8b9196','#a8a79f','#b0a99c','#8a8378','#71757c','#c6c1b6']},
+             ai:{sight:52,aggro:1.0,fireMul:1.0}, count:7,
+             tag:'الخريطة الأساسية — حاويات وساحة مستودع' },
+
+  dock   : { mood:{sun:2.18,sunC:0xffdcae,hemi:0.74,hemiSky:0xa6bacd,hemiGnd:0x6f6450,bounce:0.36,fill:0.28,
+                   fog:0.0074,fogC:0xa39b8d,sky:['#2f4055','#5c6d7c','#8b9196','#a8a79f','#b0a99c','#8a8378','#71757c','#c6c1b6']},
+             ai:{sight:52,aggro:1.0,fireMul:1.0}, count:10,
+             tag:'الرصيف — حاويات ورافعات ومساحات متوسطة' },
+
+  aisles : { mood:{sun:1.30,sunC:0xffe7c4,hemi:0.62,hemiSky:0x9fb0c0,hemiGnd:0x5b5a4e,bounce:0.30,fill:0.22,
+                   fog:0.0130,fogC:0x9aa3a8,sky:['#39485a','#5d6b76','#8b9196','#a3a8ab','#a9abac','#8a8378','#6d7175','#b8b8b4']},
+             ai:{sight:26,aggro:1.45,fireMul:1.20}, count:12,
+             tag:'الممرات — مسافة قصيرة، زوايا ومفاجآت' },
+
+  plaza  : { mood:{sun:2.62,sunC:0xffeac2,hemi:0.88,hemiSky:0xb6c8d8,hemiGnd:0x7a6f5c,bounce:0.40,fill:0.30,
+                   fog:0.0046,fogC:0xbcb5a6,sky:['#37506b','#65788a','#95a0a8','#b3b2a9','#bcb5a6','#8a8378','#7a7e84','#d0cbc0']},
+             ai:{sight:78,aggro:0.72,fireMul:0.80}, count:9,
+             tag:'الساحة — مفتوحة، خطوط نظر طويلة وقنص' },
+
+  maze   : { mood:{sun:0.20,sunC:0x8fb0dd,hemi:0.26,hemiSky:0x2b3f57,hemiGnd:0x14181e,bounce:0.10,fill:0.08,
+                   fog:0.0300,fogC:0x0d141c,sky:['#070c14','#0d1622','#16222f','#1d2a38','#1b2634','#0b0f14','#0a1017','#232f3d']},
+             ai:{sight:22,aggro:1.30,fireMul:1.05}, count:11, lamp:true,
+             tag:'ليل — إضاءة شبه معدومة، تسلسل واختفاء' },
+
+  roof   : { mood:{sun:2.34,sunC:0xffd3a0,hemi:0.70,hemiSky:0xa8bccf,hemiGnd:0x6f6450,bounce:0.34,fill:0.26,
+                   fog:0.0062,fogC:0xbfb2a0,sky:['#3a4b5e','#6a7683','#96a0a6','#b3b0a6','#bdb2a0','#8a8378','#767a80','#cdc4b6']},
+             ai:{sight:48,aggro:1.10,fireMul:1.0}, count:10,
+             tag:'السطح — مستويين ومنحدرين، قتال فوق وتحت' }
+};
+
+/* كشاف على الكاميرا — شغال في خرائط الليل بس */
+let mapLamp = null, mapLampT = null;
+function ensureLamp(){
+  if (mapLamp) return;
+  mapLamp = new THREE.SpotLight(0xdCE8ff, 0, 30, 0.52, 0.55, 1.1);
+  mapLamp.position.set(0.16, -0.12, 0.05);
+  mapLampT = new THREE.Object3D();
+  mapLampT.position.set(0, 0, -1);
+  camera.add(mapLamp); camera.add(mapLampT);
+  mapLamp.target = mapLampT;
+  scene.add(camera);
+}
+
+const _skyKeys = ['uZen','uHigh','uMid','uLow','uHaze','uGround','uCloudD','uCloudL'];
+function applyMapMood(id){
+  const p = MAP_PROFILES[id] || MAP_PROFILES.sector7;
+  const m = p.mood;
+  sun.intensity = m.sun;
+  sun.color = new THREE.Color(m.sunC);
+  hemi.intensity = m.hemi;
+  hemi.color = new THREE.Color(m.hemiSky);
+  hemi.groundColor = new THREE.Color(m.hemiGnd);
+  bounce.intensity = m.bounce;
+  skyFill.intensity = m.fill;
+  scene.fog.density = m.fog;
+  scene.fog.color = new THREE.Color(m.fogC);
+  if (typeof skyUniforms !== 'undefined'){
+    for (let i=0;i<_skyKeys.length;i++) skyUniforms[_skyKeys[i]].value = SKY_C(m.sky[i]);
+  }
+  if (window.__AO_MAT){
+    window.__AO_MAT.uniforms.fogDensity.value = m.fog;
+    window.__AO_MAT.uniforms.fogColor.value = new THREE.Color(m.fogC);
+  }
+  ensureLamp();
+  mapLamp.intensity = p.lamp ? 2.0 : 0;
+  SIGHT_MAX = p.ai.sight;
+  AGGRO = p.ai.aggro;
+  FIRE_MUL = p.ai.fireMul;
+}
+let SIGHT_MAX = 52, AGGRO = 1.0, FIRE_MUL = 1.0;
+
 const MAPS = {
   sector7: { name:'سكتور ٧',  half:30, spawn:{x:0, z:24}, build: buildMapSector7 },
   dock   : { name:'الرصيف',   half:30, spawn:{x:0, z:24}, build: buildMapDock },
@@ -3858,8 +3942,11 @@ function loadMap(id){
   HALF = m.half;
   m.build();
   bakeMapAO();
-  MAP_ROUTES = m.routes || genRoutes(10, m.half);
-  ENEMY_TOTAL = (MAP_ID === 'sector7') ? 7 : 10;
+  const prof = MAP_PROFILES[MAP_ID] || MAP_PROFILES.sector7;
+  ENEMY_TOTAL = prof.count || ((MAP_ID === 'sector7') ? 7 : 10);
+  /* مسار لكل عدو — الخرائط اللي فيها أعداء أكتر لازم تولّد مسارات أكتر */
+  MAP_ROUTES = m.routes || genRoutes(Math.max(10, ENEMY_TOTAL), m.half);
+  applyMapMood(MAP_ID);
   const kt = document.getElementById('killTotal');
   if (kt) kt.textContent = ENEMY_TOTAL;
   return m;
@@ -5766,12 +5853,17 @@ document.querySelectorAll('#mapPick .mapbtn').forEach(function(b){
     document.querySelectorAll('#mapPick .mapbtn').forEach(x => x.classList.toggle('on', x === b));
     try { localStorage.setItem('lt.map', id); } catch(e){}
     if (id !== MAP_ID){ MAP_ID = id; loadMap(id); }
+    const mt = document.getElementById('mapTag');
+    const pf = MAP_PROFILES[MAP_ID];
+    if (mt && pf) mt.textContent = pf.tag;
   });
 });
 try {
   const saved = localStorage.getItem('lt.map');
   if (saved && MAPS[saved] && saved !== MAP_ID){
     MAP_ID = saved; loadMap(saved);
+    const mt0 = document.getElementById('mapTag');
+    if (mt0 && MAP_PROFILES[saved]) mt0.textContent = MAP_PROFILES[saved].tag;
     document.querySelectorAll('#mapPick .mapbtn').forEach(x => x.classList.toggle('on', x.dataset.map === saved));
   }
 } catch(e){}
@@ -6126,7 +6218,7 @@ function hasLOS(e){
   playerChest(_ePos);
   _eDir.subVectors(_ePos,_eEye);
   const dist = _eDir.length();
-  if (dist > 52) return false;
+  if (dist > SIGHT_MAX) return false;
   _eDir.divideScalar(dist);
   /* field of view (skip when already alerted — they've been told where you are) */
   if (!e.alerted){
@@ -6454,7 +6546,10 @@ function updateEnemy(e, dt){
       e.tacticT = rand(2.6, 5.2);
       const roll = Math.random();
       const wasFlank = e.tactic==='flank';
-      e.tactic = roll<0.42 ? 'hold' : (roll<0.72 ? 'flank' : 'push');
+      /* الخريطة بتحدد المزاج: ممرات → دفع أكتر، ساحة مفتوحة → ثبات وتباعد */
+      const holdW = clamp(0.42 / Math.max(0.35, AGGRO), 0.12, 0.80);
+      const flankW = clamp(0.30, 0.10, 0.55);
+      e.tactic = roll<holdW ? 'hold' : (roll<holdW+flankW ? 'flank' : 'push');
       e.cover = null;
       if (e.tactic==='flank' && !wasFlank && Math.random()<0.55)
         comms(e, pick(['بيلف '+(e.strafeDir>0?'يمين':'شمال'),
@@ -6510,7 +6605,7 @@ function updateEnemy(e, dt){
           e.rounds--;
           enemyShoot(e);
           e.fireT = rand(0.11,0.15);
-          if (e.burst===0) e.fireT = rand(0.85,1.9);
+          if (e.burst===0) e.fireT = rand(0.85,1.9) / Math.max(0.5, FIRE_MUL);
           if (e.rounds<=0){
             e.burst = 0; e.reloadT = rand(2.0,2.9); e.cover = null;
             if (Math.random()<0.6) comms(e, pick(['بفك المخزن — غطني','المخزن خلص','بغير مخزن']));
@@ -6542,7 +6637,7 @@ function updateEnemy(e, dt){
       if (e.suppress > 0 && e.reloadT<=0 && e.fireT<=0 && e.mayFire && d>3){
         e.suppress--; e.rounds--;
         enemyShoot(e, lk);
-        e.fireT = e.suppress>0 ? rand(0.12,0.18) : rand(1.4,2.6);
+        e.fireT = (e.suppress>0 ? rand(0.12,0.18) : rand(1.4,2.6)) / Math.max(0.5, FIRE_MUL);
         if (e.rounds<=0){ e.reloadT = rand(2.0,2.9); e.suppress = 0; }
       } else if (e.fireT<=0 && e.lastSeen<2.2 && Math.random()<0.02){
         e.suppress = randI(2,4);
