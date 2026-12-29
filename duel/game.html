@@ -509,6 +509,11 @@ body.debug #gpuChip{display:block;}
   var heartsEl = $('hearts'), fpsEl = $('fps'), msEl = $('ms'), toastEl = $('toast');
   var startScreen = $('startScreen'), endScreen = $('endScreen'), colorPick = $('colorPick');
   var camMsg = $('camMsg'), colorTag = $('colorTag'), endTitle = $('endTitle'), endStats = $('endStats');
+  /* المسار القديم مبقاش يعرض نسخة لوحده: أي فتح من برّه بيودّي على اللعبة الموحّدة.
+     الـiframe بتاع اللعبة بينده الصفحة بـ ?in=game فبيفضل يشتغل عادي. */
+  if (window.top === window && !/[?&]in=game/.test(location.search)) {
+    try { location.replace('../3d/game.html'); } catch (e) {}
+  }
   if (/[?&]in=game/.test(location.search)) document.documentElement.classList.add('ingame');
   var shootBtn = $('shootBtn'), startBtn = $('startBtn'), againBtn = $('againBtn');
   var changeColorBtn = $('changeColorBtn'), gpuChip = $('gpuChip'), retryCam = $('retryCam');
