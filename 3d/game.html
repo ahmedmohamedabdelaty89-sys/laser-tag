@@ -6074,7 +6074,7 @@ function fireWeapon(){
   player.shake = Math.min(1.4, player.shake + w.shakeAmt*0.5);
   player.fovKick = Math.min(3.2, player.fovKick + (w.fovKick||1.0));
   vmKick(w);
-  flashDur = Math.max(w.flashDur || 0.055, 2.2*dt);
+  flashDur = Math.max(w.flashDur || 0.055, 2.2*(window.__dt || 0.016));
   flashT = flashDur;
   flashPower = w.id==='shotgun'?1.7:(w.id==='sniper'?1.9:(w.id==='rifle'?1.0:0.8));
 
@@ -7618,6 +7618,7 @@ function frame(now){
   last = now;
   if (dt > 0.05) dt = 0.05;          // avoid tunneling after a stall
   if (dt <= 0) return;
+  window.__dt = dt;                  /* آخر فريم، بيتستخدم في مدة الوميض */
   /* hitstop: العدّاد بالـdt الخام، والعالم بيتحرك بالـdt المخفّض */
   if (G.hitstop > 0){ G.hitstop -= dt; dt *= G.hitstopScale; }
   adaptive(dt);
