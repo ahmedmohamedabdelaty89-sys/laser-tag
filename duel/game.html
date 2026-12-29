@@ -2191,20 +2191,39 @@ body.debug #gpuChip{display:block;}
     if (typeof gx !== 'number' || typeof gy !== 'number' || !isFinite(gx) || !isFinite(gy)) { opp = null; return; }
     opp = { x: gx, y: gy, hp: (typeof hp === 'number' ? hp : 3), alive: alive !== false };
   }
-  function hitOpponent() {
-    if (!opp || !opp.alive) return false;
-    var sx = opp.x - P.x, sy = opp.y - P.y;
-    var d = Math.hypot(sx, sy);
-    if (d < 0.4 || d > 30) return false;
-    var rel = Math.atan2(sy, sx) - P.yaw;
+  /* زاوية الخصم ومسافته بنفس منطق وضع الكاميرا (المصدر الوحيد للحساب) */
+  function duelRel() {
+    var M = window.__move, n = window.__net;
+    if (!M) return null;
+    var dx = M.ox - M.x, dz = M.oz - M.z;
+    var d = Math.hypot(dx, dz);
+    var rel = Math.atan2(dx, dz) - M.yaw;
     while (rel > Math.PI) rel -= Math.PI * 2;
     while (rel < -Math.PI) rel += Math.PI * 2;
-    if (Math.abs(rel) > 0.055) return false;          /* لازم في نص التصويب */
-    var col = Math.round((rel / FOV + 0.5) * W);
+    var fresh = !!(n && n.lastPosT && (Date.now() - n.lastPosT) < 2500);
+    return { d: d, rel: rel, fresh: fresh };
+  }
+  /* مخروط الإصابة: واسع شوية عن الأول (كان ٤ درجات فكان بيضرب ومافيش إصابة)،
+     وقريب جداً بيوسع — بس الخصم لازم يبقى قدامك دايماً */
+  function duelInCone(d, rel) {
+    var lim = d < 1.2 ? 0.55 : (d < 3 ? 0.34 : 0.20);
+    return Math.abs(rel) <= lim;
+  }
+  function hitOpponent() {
+    if (!opp || !opp.alive) return false;
+    var g = duelRel();
+    if (!g || !g.fresh) return false;             /* مفيش موقع جديد من الخصم = مفيش إصابة */
+    var d = g.d;
+    if (d < 0.25 || d > 30) return false;
+    if (!duelInCone(d, g.rel)) return false;
+    /* عمود الشاشة في المحرك معكوس الإشارة بالنسبة لوضع الكاميرا */
+    var col = Math.round((0.5 - g.rel / FOV) * W);
     col = Math.max(0, Math.min(W - 1, col));
-    return d * Math.cos(rel) <= depthBuf[col] + 0.35; /* ولو حيطة في النص، مفيش إصابة */
+    return d * Math.cos(g.rel) <= depthBuf[col] + 0.35; /* ولو حيطة في النص، مفيش إصابة */
   }
 
+  window.__duelInCone = duelInCone;
+  window.__duelRel = duelRel;
   window.__lt3d = {
     setDuel: setDuel,
     setOpponent: setOpponent,
@@ -2290,7 +2309,7 @@ body.debug #gpuChip{display:block;}
    ========================================================================= */
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var N = { peer:null, conn:null, host:false, ready:false, myHp:3, peerHp:3, over:false, lastRx:0, watch:null };
+  var N = { peer:null, conn:null, host:false, ready:false, myHp:3, peerHp:3, over:false, lastRx:0, lastPosT:0, watch:null };
   var msgEl = $('netMsg');
 
   function say(t, cls){ if (msgEl){ msgEl.textContent = t; msgEl.className = 'net-msg ' + (cls||''); } }
@@ -2373,7 +2392,14 @@ body.debug #gpuChip{display:block;}
       if (!d || typeof d !== 'object') return;
       N.lastRx = Date.now();
       if (d.t === 'hello'){ N.peerHp = d.hp; renderNet(); }
-      else if (d.t === 'hit'){ N.myHp = Math.max(0, N.myHp - 1); renderNet(); say('أخوك ضربك!', 'bad'); checkEnd(); }
+      else if (d.t === 'hit'){
+        /* لازم الضربة تكون جاية بمسافة وزاوية معقولة — وإلا بترفض */
+        var ok = true;
+        if (typeof d.d === 'number' || typeof d.rel === 'number'){
+          ok = (typeof d.d === 'number' ? d.d <= 18 : true) && (typeof d.rel === 'number' ? Math.abs(d.rel) <= 0.35 : true);
+        }
+        if (ok){ N.myHp = Math.max(0, N.myHp - 1); renderNet(); say('أخوك ضربك!', 'bad'); checkEnd(); }
+      }
       else if (d.t === 'miss'){ say('أخوك ضرب وفوّت', 'ok'); }
       else if (d.t === 'hp'){ N.peerHp = d.hp; renderNet(); }
       else if (d.t === 'reset'){
@@ -2381,7 +2407,7 @@ body.debug #gpuChip{display:block;}
         say('مباراة جديدة — يلا', 'ok');
       }
       else if (d.t === 'ping'){ }
-      else if (d.t === 'pos' && window.__netOnPos) window.__netOnPos(d);
+      else if (d.t === 'pos'){ N.lastPosT = Date.now(); if (window.__netOnPos) window.__netOnPos(d); }
     });
     var onClose = function(){ N.ready = false; say('الاتصال قطع', 'bad'); };
     if (isPeer){ conn.on('close', onClose); conn.on('error', function(e){ say('مشكلة في الاتصال: ' + (e.type||e.message), 'bad'); }); }
@@ -2450,8 +2476,11 @@ body.debug #gpuChip{display:block;}
       var pct = (window.__forcePct != null) ? window.__forcePct : (st ? st.pct : 0);
       hit = st ? (pct >= st.threshold) : false;
     }
+    var gg = window.__duelRel ? window.__duelRel() : null;
     if (hit) N.peerHp = Math.max(0, N.peerHp - 1);
-    try { N.send && N.send(hit ? { t:'hit' } : { t:'miss' }); } catch(e){}
+    var pack = { t: hit ? 'hit' : 'miss' };
+    if (gg){ pack.d = +gg.d.toFixed(2); pack.rel = +gg.rel.toFixed(3); }
+    try { N.send && N.send(pack); } catch(e){}
     renderNet();
     if (window.__arFlash) window.__arFlash(hit);
     if (hit) checkEnd();
@@ -2464,12 +2493,36 @@ body.debug #gpuChip{display:block;}
      التليفونين على نفس الهوت سبوت أو نفس الواي فاي. صفر إنترنت.
      ========================================================================= */
   var OFF = { pc:null, host:false };
-  function offPack(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+  /* تقصير الـSDP قبل ما يتحوّل QR: الكود الطويل مش بيتقرا من شاشة موبايل تانية.
+     بنشيل كل سطر مش لازم للداتا شانل، وبنشيل الكاندديديت المكرر والـTCP،
+     وبنسيب أقصى ٣ كانديديت (IPv4/IPv6) عشان الاتصال يفضل شغال. */
+  function offSlim(sdp){
+    if (!sdp) return sdp;
+    var keep = /^(v=|o=|s=|t=|a=group|a=msid-semantic|m=|c=|a=ice-ufrag|a=ice-pwd|a=fingerprint|a=setup|a=mid:|a=sctp-port|a=max-message-size|a=end-of-candidates|a=candidate)/;
+    var out = [], seen = {}, cands = 0;
+    sdp.split(/\r\n|\n/).forEach(function(ln){
+      if (!keep.test(ln)) return;
+      if (ln.indexOf('a=candidate') === 0){
+        if (/ tcp /i.test(ln)) return;                 /* كانديديت TCP مش مفيد على الهوت سبوت */
+        if (cands >= 3) return;
+        var ip = (ln.match(/candidate:\S+ \d+ \S+ \d+ (\S+) (\d+)/) || []);
+        var key = (ip[1] || '') + ':' + (ip[2] || '') + (/:\d+ (udp|tcp)/i.exec(ln) || [''])[0];
+        if (seen[key]) return;
+        seen[key] = 1; cands++;
+      }
+      out.push(ln);
+    });
+    return out.join('\r\n') + '\r\n';
+  }
+  function offPack(o){
+    if (o && o.sdp) o.sdp = offSlim(o.sdp);
+    return btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  }
   function offUnpack(t){ return JSON.parse(decodeURIComponent(escape(atob(String(t).replace(/\s+/g,''))))); }
   function offQr(text){
     var cv = $('netQr'); if (!cv || !window.qrcode) return;
     var q = window.qrcode(0, 'L'); q.addData(text); q.make();
-    var n = q.getModuleCount(), px = Math.max(2, Math.floor(200/(n+8)));
+    var n = q.getModuleCount(), px = Math.max(2, Math.floor(260/(n+8)));
     cv.width = cv.height = (n+8)*px;
     var x = cv.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0,0,cv.width,cv.height);
@@ -3088,9 +3141,12 @@ body.debug #gpuChip{display:block;}
     if (!active()) return null;
     var rb = relBearing();
     if (!rb) return null;
-    if (rb.d < 0.35) return true;                 /* ملزوق فيه */
+    var g = window.__duelRel ? window.__duelRel() : null;
+    if (!g || !g.fresh) return false;              /* مفيش موقع جديد = مفيش إصابة */
+    if (rb.d < 0.25) return false;
     if (rb.d > 16) return false;
-    return Math.abs(rb.rel) < 0.075;
+    var cone = window.__duelInCone || function (d, rel) { return Math.abs(rel) <= (d < 1.2 ? 0.55 : 0.2); };
+    return cone(rb.d, rb.rel);                     /* قدامك بس، ومفيش إصابة من ورا */
   };
   window.__arState = function () {
     var rb = relBearing();
