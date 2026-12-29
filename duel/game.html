@@ -42,6 +42,10 @@ html,body{
 #reticle .c3{bottom:-2px;right:-2px;border-left:0;border-top:0;border-bottom-right-radius:14px;}
 #reticle .c4{bottom:-2px;left:-2px;border-right:0;border-top:0;border-bottom-left-radius:14px;}
 #reticle.hit{border-color:var(--green);box-shadow:0 0 0 3px rgba(46,209,88,.35) inset;}
+  #stage.shake{animation:shakeK .18s ease-in-out;}
+  @keyframes shakeK{0%{transform:translate(0,0)}20%{transform:translate(-9px,4px)}45%{transform:translate(7px,-5px)}70%{transform:translate(-4px,3px)}100%{transform:translate(0,0)}}
+  #stage.shake.soft{animation:shakeS .14s ease-in-out;}
+  @keyframes shakeS{0%{transform:translate(0,0)}20%{transform:translate(-4px,2px)}45%{transform:translate(3px,-2px)}70%{transform:translate(-2px,1px)}100%{transform:translate(0,0)}}
 #reticle.miss{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,59,48,.35) inset;}
 #boxPct{
   position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);
@@ -477,6 +481,7 @@ body.debug #gpuChip{display:block;}
 <script src="./vendor/peerjs.min.js"></script>
 <script src="./vendor/qrcode.js"></script>
 <script src="./vendor/jsQR.js"></script>
+<script src="../audio/sfx-kit.js"></script>
 <script>
 (function () {
   'use strict';
@@ -653,16 +658,19 @@ body.debug #gpuChip{display:block;}
       o.start(); o.stop(actx.currentTime + dur);
     } catch (e) {}
   }
-  function sndShot() { ensureAudio(); tone(340, 0.05, 'square', 0.06); tone(95, 0.09, 'sawtooth', 0.05); }
-  function sndHit() { ensureAudio(); tone(760, 0.07, 'square', 0.10); setTimeout(function () { tone(1180, 0.10, 'square', 0.09); }, 55); }
-  function sndMiss() { ensureAudio(); tone(150, 0.14, 'sawtooth', 0.06); }
+  /* أصوات مسجّلة لو موجودة، وإلا النغمات القديمة */
+  var SFX = window.SFXKit ? SFXKit.wrap(null, { base: '../audio/', ambient: false, maxVoices: 12 }) : null;
+  function sndShot() { ensureAudio(); if (SFX && SFX.laserZap(0)) return; tone(340, 0.05, 'square', 0.06); tone(95, 0.09, 'sawtooth', 0.05); }
+  function sndHit() { ensureAudio(); if (SFX && SFX.hitBeep(false)) return; tone(760, 0.07, 'square', 0.10); setTimeout(function () { tone(1180, 0.10, 'square', 0.09); }, 55); }
+  function sndMiss() { ensureAudio(); if (SFX && SFX.missWhiff(0)) return; tone(150, 0.14, 'sawtooth', 0.06); }
   function sndLevel() {
     ensureAudio();
+    if (SFX && SFX.sting(true)) return;
     tone(520, 0.10, 'square', 0.08);
     setTimeout(function () { tone(660, 0.10, 'square', 0.08); }, 95);
     setTimeout(function () { tone(880, 0.16, 'square', 0.09); }, 190);
   }
-  function sndTick() { ensureAudio(); tone(1200, 0.03, 'square', 0.035); }
+  function sndTick() { ensureAudio(); if (SFX && SFX.dryFire()) return; tone(1200, 0.03, 'square', 0.035); }
 
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 
@@ -685,9 +693,8 @@ body.debug #gpuChip{display:block;}
     setTimeout(function () { flashEl.className = 'flash'; }, 220);
   }
   function fxShake() {
-    if (state.quality === 'lite') return;
-    stage.className = (state.quality === 'lite' ? '' : '') + ' shake';
-    setTimeout(function () { stage.className = ''; }, 260);
+    stage.className = 'shake' + (state.quality === 'lite' ? ' soft' : '');
+    setTimeout(function () { stage.className = ''; }, state.quality === 'lite' ? 140 : 180);
   }
   function fxHp() {
     if (!Q[state.quality].fx) return;
@@ -974,7 +981,7 @@ body.debug #gpuChip{display:block;}
         fxFlash('hit'); fxShake(); fxHp();
         if (Q[state.quality].sound) sndHit();
         toast('إصابة! اللاعب ' + defNum + ' خسر قلب', 'hit');
-        if (defender.hp <= 0) { endGame('اللاعب ' + state.turn + ' كسب!'); return; }
+        if (defender.hp <= 0) { if (SFX && SFX.sting) SFX.sting(true); endGame('اللاعب ' + state.turn + ' كسب!'); return; }
       } else {
         shooter.misses++;
         flash('miss');
