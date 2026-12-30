@@ -20,6 +20,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hid
 #timer.low{color:var(--red)}
 #objective{font:700 12px/1.5 inherit;direction:rtl;background:rgba(8,10,14,.55);border:1px solid rgba(255,179,64,.28);
   border-radius:8px;padding:5px 10px;color:#ffd79a;text-shadow:0 1px 3px #000}
+#objective .sep{display:inline-block;font-style:normal;opacity:.5;margin:0 .3em;vertical-align:.06em}
 #hp{position:absolute;left:14px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:4px}
 .heart{width:14px;height:14px;background:var(--red);clip-path:polygon(50% 100%,0 38%,0 15%,50% 0,100% 15%,100% 38%);opacity:.95}
 .heart.off{background:#3a2020}
@@ -506,7 +507,7 @@ var Core = (function () {
     },
     bar: function (k) { H.bar.style.width = clamp(k, 0, 1) * 100 + '%'; },
     timer: function (txt, low) { H.timer.textContent = txt; H.timer.classList.toggle('low', !!low); },
-    obj: function (txt) { H.obj.innerHTML = txt; },
+    obj: function (txt) { H.obj.innerHTML = String(txt).replace(/ \u00b7 /g, '<i class="sep">\u00b7</i>'); },
     ammo: function (txt, name, hot) { H.mag.innerHTML = txt; if (name != null) H.wname.textContent = name; H.mag.classList.toggle('hot', !!hot); },
     hit: function (kill) {
       H.hit.classList.toggle('kill', !!kill);
