@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07090c">
+<meta name="color-scheme" content="dark">
+<title>صيد الضوء — وضع الكاميرا</title>
+<style>:root{--amber:#ffb340;--bg:#07090c;--fg:#f2f5fa;--dim:#98a2b0;--red:#ff4b3e;--grn:#48e07a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+  font-family:system-ui,"Noto Naskh Arabic","Droid Arabic Naskh",sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;background:#000}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
+#hud.on{opacity:1}
+#hud .lbl{font-size:10px;letter-spacing:.18em;color:var(--dim)}
+#top{position:absolute;top:calc(8px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;gap:14px;align-items:center}
+#timer{font:800 26px/1 ui-monospace,monospace;letter-spacing:.04em;text-shadow:0 2px 8px #000;font-variant-numeric:tabular-nums}
+#timer.low{color:var(--red)}
+#objective{font:700 12px/1.5 inherit;direction:rtl;background:rgba(8,10,14,.55);border:1px solid rgba(255,179,64,.28);
+  border-radius:8px;padding:5px 10px;color:#ffd79a;text-shadow:0 1px 3px #000}
+#hp{position:absolute;left:14px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:4px}
+.heart{width:14px;height:14px;background:var(--red);clip-path:polygon(50% 100%,0 38%,0 15%,50% 0,100% 15%,100% 38%);opacity:.95}
+.heart.off{background:#3a2020}
+#hpbar{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:130px}
+#hpbar .bar{height:6px;background:rgba(255,255,255,.14);border-radius:3px;overflow:hidden}
+#hpbar .bar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff7a45,#ffb340);transition:width .18s}
+#ammo{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:right;text-shadow:0 2px 6px #000}
+#wname{font:700 12px/1.4 inherit;color:#ffd79a}
+#mag{font:800 30px/1 ui-monospace,monospace;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+#mag small{font-size:13px;color:var(--dim)}
+#mag.hot{color:var(--red)}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:.85}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000}
+#cross i:nth-child(1){left:50%;top:0;width:2px;height:8px;margin-left:-1px}
+#cross i:nth-child(2){left:50%;bottom:0;width:2px;height:8px;margin-left:-1px}
+#cross i:nth-child(3){top:50%;left:0;height:2px;width:8px;margin-top:-1px}
+#cross i:nth-child(4){top:50%;right:0;height:2px;width:8px;margin-top:-1px}
+#hitmark{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;opacity:0;transition:opacity .12s}
+#hitmark i{position:absolute;width:13px;height:2px;background:#fff;box-shadow:0 0 4px #000}
+#hitmark i:nth-child(1){left:0;top:8px;transform:rotate(45deg)}
+#hitmark i:nth-child(2){right:0;top:8px;transform:rotate(-45deg)}
+#hitmark i:nth-child(3){left:0;bottom:8px;transform:rotate(-45deg)}
+#hitmark i:nth-child(4){right:0;bottom:8px;transform:rotate(45deg)}
+#hitmark.kill i{background:var(--grn)}
+#dmg{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px rgba(255,40,30,.75);opacity:0;transition:opacity .3s}
+#toast{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);font:800 20px/1.4 inherit;
+  color:#fff;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .3s;text-align:center;white-space:pre-line}
+#toast.on{opacity:1}
+#tagline{position:absolute;left:0;right:0;bottom:26%;text-align:center;font:700 13px/1.6 inherit;color:#ffd79a;
+  text-shadow:0 2px 8px #000;padding:0 24px;opacity:0;transition:opacity .4s}
+#tagline.on{opacity:1}
+/* touch */
+#stick{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,179,64,.12),rgba(8,10,14,.4) 70%);border:1.5px solid rgba(255,179,64,.32);
+  display:none;z-index:5}
+#stick b{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,179,64,.85)}
+#fire{position:fixed;right:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;
+  border:1px solid rgba(255,179,64,.5);background:rgba(255,179,64,.22);color:#ffd79a;font:800 15px/1 inherit;
+  display:none;z-index:5}
+#fire:active,#fire.on{background:var(--amber);color:#20160a}
+#alt{position:fixed;right:132px;bottom:calc(46px + env(safe-area-inset-bottom));width:70px;height:70px;border-radius:50%;
+  border:1px solid rgba(255,179,64,.4);background:rgba(10,14,18,.6);color:#ffd79a;font:800 12px/1 inherit;display:none;z-index:5}
+body.touch #stick,body.touch #fire{display:block}
+body.touch #alt.show{display:block}
+/* screens */
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;background:radial-gradient(ellipse at 50% 30%,rgba(30,34,42,.96),rgba(4,6,9,.99));padding:20px;text-align:center}
+.screen.hide{display:none}
+.screen .kick{font-size:10px;letter-spacing:.34em;color:rgba(255,179,64,.75)}
+.screen h1{margin:0;font-size:clamp(26px,8vw,46px);letter-spacing:.02em;font-weight:800;
+  background:linear-gradient(180deg,#fff,#ffb340);-webkit-background-clip:text;background-clip:text;color:transparent}
+.screen p{margin:0;max-width:34em;font-size:13px;line-height:1.75;color:#c8d0da}
+.screen .rules{max-width:34em;text-align:right;font-size:12.5px;line-height:1.85;color:#c8d0da;
+  border-right:2px solid rgba(255,179,64,.5);padding:2px 12px 2px 0;margin:4px 0}
+.screen .rules b{color:#ffd79a}
+.btn{pointer-events:auto;cursor:pointer;font:800 14px/1 inherit;color:#20160a;background:var(--amber);border:0;
+  border-radius:10px;padding:14px 34px;letter-spacing:.06em;box-shadow:0 6px 24px rgba(255,179,64,.25)}
+.btn.ghost{background:transparent;color:#ffd79a;border:1px solid rgba(255,179,64,.45);box-shadow:none}
+.btn:active{transform:translateY(1px)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:640px}
+.pick button{pointer-events:auto;cursor:pointer;font:700 13px/1 inherit;color:#cfd6e2;background:rgba(20,24,30,.6);
+  border:1px solid rgba(255,179,64,.26);border-radius:9px;padding:11px 15px}
+.pick button.on{color:#20160a;background:var(--amber);border-color:var(--amber)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;margin:6px 0 4px}
+.stats div{min-width:64px}
+.stats b{display:block;font:800 24px/1 ui-monospace,monospace;color:#fff}
+.stats span{font-size:9px;letter-spacing:.2em;color:var(--dim)}
+#err{position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;z-index:99;display:none;
+  background:rgba(80,0,0,.95);color:#ffd9d5;font:11px/1.5 ui-monospace,monospace;padding:8px 12px;white-space:pre-wrap}
+#probeout{position:fixed;left:0;top:0;z-index:98;font:10px/1.3 ui-monospace,monospace;color:#0f0;background:#000a;display:none}
+body.touch #alt.show{display:block}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="probeout"></div>
+<div id="err"></div>
+<script>
+window.addEventListener('error', function (e) {
+  var d = document.getElementById('err');
+  d.style.display = 'block';
+  d.textContent += (e.message || e.error) + ' @' + (e.filename || '') + ':' + (e.lineno || '') + '\n';
+});
+</script>
+<script>
+/* ===== وضع «صيد الضوء» — وضع الكاميرا المستقل =====
+   الكاميرا هي الساحة: بتلف حوالين نفسك وتلاقي «منارات» معلّقة في المكان،
+   تثبّتها في المربع وتضغط ضرب لحد ما القفل يتم. سلاحك: مسدس الصيد (تثبيت مش رصاص)
+   + وميض واحد بيكشف اتجاه كل المنارات. مفيش موت: الخسارة في الوقت. */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 1.25);
+  var cvs = $('c'), ctx = cvs.getContext('2d');
+  var video = document.createElement('video');
+  video.setAttribute('playsinline', ''); video.muted = true; video.autoplay = true;
+  video.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0';
+  document.body.insertBefore(video, cvs);
+  cvs.style.zIndex = '1'; cvs.style.position = 'fixed';
+
+  var S = {
+    phase: 'menu', t: 0, left: 75, score: 0, combo: 0, best: 0, locked: 0, total: 6,
+    shots: 0, hits: 0, hold: 0, holdTarget: 1.1, firing: false, inside: false, flashLeft: 1,
+    flashT: 0, stream: null, msg: '', camYaw: 0, camPitch: 0, oriOk: false, screenMode: false,
+    beacons: [], dronePhase: 0
+  };
+  var AUTO = /[?&]auto=1/.test(location.search);
+  var HOLD = 1.1;
+
+  /* ---------- صوت ---------- */
+  var AC = null;
+  function ac() {
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = false; } }
+    if (AC && AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function beep(f, d, v, type) {
+    var a = ac(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.value = v || 0.07; g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + (d || 0.08));
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (d || 0.08));
+  }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} }
+
+  /* ---------- واجهة ---------- */
+  document.body.insertAdjacentHTML('beforeend',
+    '<div class="screen" id="menu">' +
+    '<div class="kick">وضع الكاميرا · مستقل</div>' +
+    '<h1>صيد الضوء</h1>' +
+    '<p>الكاميرا هي الساحة. فيه ٦ منارات معلّقة حواليك في المكان. لف حوالين نفسك لحد ما تشوفها.</p>' +
+    '<div class="rules">' +
+    '<b>سلاحك:</b> مسدس الصيد — مفيش رصاص. بتثبّت المنارة جوه المربع وتضغط «ضرب» لحد ما حلقة القفل تقفل.<br>' +
+    '<b>الممنوع:</b> ضربة بره المربع بتاخد ٣ ثواني من وقتك وتصفّر السلسلة.<br>' +
+    '<b>الوميض:</b> مرة واحدة في الجولة — بيكشف اتجاه كل المنارات ٣ ثواني.<br>' +
+    '<b>الهدف:</b> ٦ منارات في ٧٥ ثانية. السلسلة بتضاعف النقاط.</div>' +
+    '<button class="btn" id="startBtn">شغّل الكاميرا وابدأ</button>' +
+    '<button class="btn ghost" id="noCamBtn">العب من غير كاميرا</button>' +
+    '<div id="camMsg" style="font-size:12px;color:#ff8f7a;max-width:30em"></div>' +
+    '</div>');
+
+  var flashBtn = document.createElement('button');
+  flashBtn.id = 'flashBtn'; flashBtn.textContent = 'وميض ١';
+  flashBtn.style.cssText = 'position:fixed;top:calc(54px + env(safe-area-inset-top));right:14px;z-index:6;display:none;' +
+    'font:800 12px/1 inherit;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,179,64,.5);' +
+    'background:rgba(10,14,18,.6);color:#ffd79a';
+  document.body.appendChild(flashBtn);
+
+  var fireBtn = document.createElement('button');
+  fireBtn.textContent = 'ضرب';
+  fireBtn.style.cssText = 'position:fixed;right:18px;bottom:calc(26px + env(safe-area-inset-bottom));width:104px;height:104px;' +
+    'border-radius:50%;border:1px solid rgba(255,179,64,.55);background:rgba(255,179,64,.24);color:#ffd79a;' +
+    'font:800 16px/1 inherit;z-index:6;display:none';
+  document.body.appendChild(fireBtn);
+  fireBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); fire(true); ac(); });
+  fireBtn.addEventListener('pointerup', function (e) { e.preventDefault(); fire(false); });
+  fireBtn.addEventListener('pointercancel', function () { fire(false); });
+  flashBtn.addEventListener('click', useFlash);
+
+  function fire(on) {
+    if (S.phase !== 'play') return;
+    if (on && !S.firing) {
+      S.shots++;
+      if (!S.inside) { S.left = Math.max(0, S.left - 3); S.combo = 0; S.msg = 'بعيد! −٣ ثانية'; beep(180, 0.12, 0.08, 'sawtooth'); }
+    }
+    S.firing = on;
+    if (!on) S.hold = 0;
+  }
+  function useFlash() {
+    if (S.phase !== 'play' || S.flashLeft <= 0) return;
+    S.flashLeft--; S.flashT = 3;
+    flashBtn.textContent = 'وميض ٠';
+    beep(1200, 0.12, 0.06); setTimeout(function () { beep(1600, 0.1, 0.05); }, 90);
+  }
+
+  /* ---------- الكاميرا ---------- */
+  function camErr(e) {
+    var n = (e && e.name) || '';
+    if (n === 'NotAllowedError' || n === 'PermissionDeniedError' || n === 'SecurityError')
+      return 'إذن الكاميرا مرفوض. اسمح بالكاميرا من أيقونة القفل جنب العنوان وأعد التحميل.';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return 'مفيش كاميرا على الجهاز ده.';
+    if (n === 'NotReadableError' || n === 'TrackStartError') return 'الكاميرا مشغولة بتطبيق تاني.';
+    return 'مش قادر أشغّل الكاميرا (' + n + ').';
+  }
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $('camMsg').textContent = 'المتصفح ده مش بيدعم الكاميرا.';
+      return Promise.reject(new Error('nomediag'));
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }
+    }).then(function (st) {
+      S.stream = st; video.srcObject = st; video.play().catch(function () {});
+      return true;
+    }).catch(function (e) { $('camMsg').textContent = camErr(e); throw e; });
+  }
+
+  /* ---------- اتجاه الجهاز ---------- */
+  var ori = { a: null, b: null, baseA: null, baseB: null };
+  function onOri(e) {
+    if (e.alpha == null && e.beta == null) return;
+    if (e.alpha != null) {
+      if (ori.baseA == null) { ori.baseA = e.alpha; ori.baseB = e.beta || 0; }
+      var d = e.alpha - ori.baseA; if (d > 180) d -= 360; if (d < -180) d += 360;
+      S.camYaw = d;
+      S.camPitch = (e.beta || 0) - (ori.baseB || 0);
+      S.oriOk = true;
+    }
+  }
+  function askOrientation() {
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission().then(function (r) {
+        if (r === 'granted') window.addEventListener('deviceorientation', onOri, true);
+      }).catch(function () {});
+    } else if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', onOri, true);
+    }
+  }
+
+  /* ---------- منارات ---------- */
+  function newBeacon(i) {
+    var drift = i >= 4; /* آخر اتنين بيتحركوا */
+    var b = {
+      az: Math.random() * 360, el: (Math.random() * 26) - 12,
+      dist: 1.8 + Math.random() * 4.2, drift: drift, ph: Math.random() * 6.28,
+      nx: (Math.random() - 0.5) * 0.8, ny: (Math.random() - 0.5) * 0.6,
+      vx: (Math.random() - 0.5) * 0.05, vy: (Math.random() - 0.5) * 0.04,
+      born: 0, alive: true
+    };
+    /* خليها مش على طول قصادك */
+    if (Math.abs(((b.az - S.camYaw + 540) % 360) - 180) > 150) b.az += 60;
+    if (AUTO) { b.nx = 0; b.ny = 0; b.az = 0; b.el = 0; b.drift = false; }
+    return b;
+  }
+  function resetRound() {
+    S.beacons = [];
+    for (var i = 0; i < S.total; i++) S.beacons.push(newBeacon(i));
+    S.left = 75; S.score = 0; S.combo = 0; S.best = 0; S.locked = 0; S.shots = 0; S.hits = 0;
+    S.hold = 0; S.flashLeft = 1; S.flashT = 0; S.msg = ''; flashBtn.textContent = 'وميض ١';
+  }
+
+  /* ---------- إحداثيات المنارة على الشاشة ---------- */
+  var FOVH = 64, FOVV = 46;
+  function project(b) {
+    if (S.screenMode) {
+      return { x: W * 0.5 + b.nx * W * 0.5, y: H * 0.5 + b.ny * H * 0.5, on: true, k: 1 };
+    }
+    var rel = b.az - S.camYaw; rel = ((rel + 540) % 360) - 180;
+    var relE = b.el - S.camPitch;
+    var on = Math.abs(rel) < FOVH * 0.72 && Math.abs(relE) < FOVV * 0.72;
+    return { x: W * 0.5 + (rel / FOVH) * W, y: H * 0.5 - (relE / FOVV) * H, on: on,
+             k: Math.max(0.45, Math.min(1.35, 1.9 - b.dist * 0.22)) };
+  }
+  function box() {
+    var s = Math.min(W, H) * 0.30;
+    return { x: W / 2 - s / 2, y: H / 2 - s / 2, w: s, h: s };
+  }
+
+  /* ---------- الحلقة ---------- */
+  var last = 0, acc = 0;
+  function loop(now) {
+    requestAnimationFrame(loop);
+    now = now || performance.now();
+    var dt = AUTO ? 1 / 60 : Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (S.phase === 'play') { var n = AUTO ? 8 : 1; for (var k = 0; k < n; k++) step(dt); }
+    draw(dt);
+    if (AUTO && (S.fr = (S.fr || 0) + 1) % 5 === 0) probe();
+  }
+  function step(dt) {
+    S.t += dt;
+    if (S.oriOk && S.screenMode && !AUTO) S.screenMode = false;
+    if (S.flashT > 0) S.flashT -= dt;
+    S.left -= dt;
+    if (S.left <= 0) { S.left = 0; return over(false); }
+    var b0 = box();
+    var aiming = null, bestD = 1e9;
+    for (var i = 0; i < S.beacons.length; i++) {
+      var b = S.beacons[i]; if (!b.alive) continue;
+      b.born += dt;
+      if (b.drift) {
+        b.az += Math.sin(S.t * 0.8 + b.ph) * 14 * dt;
+        if (S.screenMode) { b.nx += b.vx * dt; b.ny += b.vy * dt; }
+      }
+      if (S.screenMode) {
+        if (b.nx > 0.62 || b.nx < -0.62) b.vx *= -1;
+        if (b.ny > 0.5 || b.ny < -0.5) b.vy *= -1;
+      }
+      var p = project(b);
+      if (!p.on) continue;
+      var inBox = Math.abs(p.x - W / 2) < b0.w / 2 && Math.abs(p.y - H / 2) < b0.h / 2;
+      var d = Math.hypot(p.x - W / 2, p.y - H / 2);
+      if (inBox && d < bestD) { bestD = d; aiming = b; }
+    }
+    S.inside = !!aiming;
+    S.aim = aiming;
+    if (aiming) {
+      if (S.firing) {
+        S.hold += dt;
+        if (S.hold > 0.15 && Math.floor(S.hold * 5) !== Math.floor((S.hold - dt) * 5)) beep(700 + S.hold * 400, 0.04, 0.04);
+        if (S.hold >= HOLD) lock(aiming);
+      } else if (S.hold > 0) S.hold = Math.max(0, S.hold - dt * 2.2);
+    } else if (S.hold > 0) S.hold = Math.max(0, S.hold - dt * 3);
+    if (S.msg) { S.msgT = (S.msgT || 0) + dt; if (S.msgT > 1.1) { S.msg = ''; S.msgT = 0; } }
+  }
+  function lock(b) {
+    b.alive = false;
+    S.hold = 0; S.locked++; S.hits++;
+    S.combo++; S.best = Math.max(S.best, S.combo);
+    S.score += 100 * S.combo;
+    S.msg = '+' + (100 * S.combo) + (S.combo > 1 ? ' ×' + S.combo : '');
+    S.msgT = 0;
+    beep(980, 0.1, 0.09); setTimeout(function () { beep(1320, 0.12, 0.08); }, 90);
+    buzz(40);
+    if (S.locked >= S.total) return over(true);
+    var idx = S.beacons.length;
+    S.beacons.push(newBeacon(idx));
+  }
+
+  /* ---------- الرسم ---------- */
+  function draw(dt) {
+    if (W !== cvs.width / DPR || H !== cvs.height / DPR) resize();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (S.phase === 'menu') return;
+    var b0 = box(), t = S.t;
+    /* إطار التصويب */
+    ctx.save();
+    ctx.strokeStyle = S.inside ? 'rgba(72,224,122,.95)' : 'rgba(255,255,255,.5)';
+    ctx.lineWidth = 2;
+    var c = 26;
+    [[b0.x, b0.y, 1, 1], [b0.x + b0.w, b0.y, -1, 1], [b0.x, b0.y + b0.h, 1, -1], [b0.x + b0.w, b0.y + b0.h, -1, -1]]
+      .forEach(function (p) {
+        ctx.beginPath(); ctx.moveTo(p[0] + c * p[2], p[1]); ctx.lineTo(p[0], p[1]); ctx.lineTo(p[0], p[1] + c * p[3]); ctx.stroke();
+      });
+    /* حلقة القفل */
+    if (S.hold > 0) {
+      ctx.strokeStyle = 'rgba(255,179,64,.95)'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, S.hold / HOLD));
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* المنارات */
+    for (var i = 0; i < S.beacons.length; i++) {
+      var b = S.beacons[i]; if (!b.alive) continue;
+      var p = project(b);
+      if (!p.on) {
+        if (S.flashT > 0) arrow(b, p);
+        continue;
+      }
+      var r = Math.min(W, H) * 0.055 * p.k * (1 + Math.sin(t * 3 + b.ph) * 0.06);
+      var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.1);
+      g.addColorStop(0, 'rgba(255,236,180,.95)'); g.addColorStop(0.35, 'rgba(255,179,64,.55)');
+      g.addColorStop(1, 'rgba(255,179,64,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.1, 0, 6.284); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.62, 0, 6.284); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.16, 0, 6.284); ctx.fill();
+      /* سهم لما تكون بره المربع بس قريبة */
+      if (!S.inside && Math.abs(p.x - W / 2) < b0.w && Math.abs(p.y - H / 2) < b0.h) {
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+        ctx.strokeRect(b0.x, b0.y, b0.w, b0.h);
+      }
+    }
+    /* HUD */
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.font = '800 26px ui-monospace,monospace';
+    ctx.fillStyle = S.left < 12 ? '#ff4b3e' : '#fff';
+    ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+    ctx.fillText(fmt(S.left), W / 2, 10 + top());
+    ctx.font = '700 12px system-ui,sans-serif';
+    ctx.fillStyle = '#ffd79a';
+    ctx.fillText('منارات ' + S.locked + '/' + S.total + '   ·   ' + S.score + ' نقطة' + (S.combo > 1 ? '   ·   ×' + S.combo : ''), W / 2, 44 + top());
+    if (S.msg) { ctx.fillStyle = '#48e07a'; ctx.font = '800 16px system-ui,sans-serif'; ctx.fillText(S.msg, W / 2, 66 + top()); }
+    if (S.flashT > 0) { ctx.fillStyle = 'rgba(255,214,10,.85)'; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillText('الوميض شغال', W / 2, 88 + top()); }
+    if (!S.oriOk && !S.screenMode) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '600 11px system-ui,sans-serif'; ctx.fillText('بندور على حسّ الاتجاه…', W / 2, H - 34); }
+    ctx.restore();
+  }
+  function top() { return 6; }
+  function arrow(b, p) {
+    var ang = Math.atan2(p.y - H / 2, p.x - W / 2);
+    var rad = Math.min(W, H) * 0.42;
+    var x = W / 2 + Math.cos(ang) * rad, y = H / 2 + Math.sin(ang) * rad;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = 'rgba(255,214,10,.85)';
+    ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -8); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function fmt(s) { s = Math.max(0, s); var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 1.25);
+    cvs.width = Math.round(W * DPR); cvs.height = Math.round(H * DPR);
+    cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+  }
+  window.addEventListener('resize', resize); window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+
+  /* ---------- تدفق ---------- */
+  function begin(withCam) {
+    $('menu').classList.add('hide');
+    ac(); askOrientation();
+    if (withCam) startCamera().catch(function () {});
+    else $('camMsg').textContent = '';
+    fireBtn.style.display = 'block';
+    flashBtn.style.display = 'block';
+    resetRound();
+    S.phase = 'play'; S.t = 0;
+    S.withCam = !!withCam;
+    setTimeout(function () {
+      if (S.oriOk || AUTO) return;
+      S.screenMode = true;
+      S.beacons.forEach(function (b) { b.nx = (Math.random() - .5) * .8; b.ny = (Math.random() - .5) * .6; });
+    }, 1600);
+    beep(880, 0.1, 0.07);
+  }
+  function over(win) {
+    if (S.phase === 'over') return;
+    S.phase = 'over';
+    fireBtn.style.display = 'none'; flashBtn.style.display = 'none';
+    if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = null; }
+    var s = document.createElement('div'); s.className = 'screen';
+    s.innerHTML = '<div class="kick">' + (win ? 'خلصت الجولة' : 'الوقت خلص') + '</div>' +
+      '<h1>' + (win ? 'صيد نضيف' : 'فاضل منارات') + '</h1>' +
+      '<div class="stats"><div><b>' + S.locked + '/6</b><span>منارات</span></div>' +
+      '<div><b>' + S.score + '</b><span>نقطة</span></div>' +
+      '<div><b>×' + S.best + '</b><span>أحسن سلسلة</span></div>' +
+      '<div><b>' + Math.round(S.hits / Math.max(1, S.shots) * 100) + '%</b><span>دقة</span></div></div>' +
+      '<p>' + (win ? 'كل المنارات اتقفلت قبل الوقت.' : 'جرّب تاني — ثبّت أكتر وضرب أقل.') + '</p>' +
+      '<button class="btn" id="againBtn">جولة تانية</button>';
+    document.body.appendChild(s);
+    beep(win ? 880 : 300, 0.2, 0.08, win ? 'triangle' : 'sawtooth');
+    s.querySelector('#againBtn').addEventListener('click', function () { s.remove(); begin(S.withCam); });
+    if (AUTO) probe();
+  }
+  function probe() {
+    var d = $('probeout');
+    d.style.display = 'block';
+    d.textContent = JSON.stringify({ mode: 'camera', phase: S.phase, locked: S.locked, total: S.total, score: S.score, shots: S.shots, hits: S.hits, left: Math.round(S.left), screenMode: S.screenMode, W: W, H: H, fr: S.fr || 0 });
+    document.title = 'PROBE ' + d.textContent;
+  }
+
+  /* مدخلات */
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') { e.preventDefault(); fire(!S.firing); }
+    if (e.code === 'KeyF') useFlash();
+    if (e.code === 'Enter' && S.phase === 'menu') begin(true);
+  });
+  window.addEventListener('keyup', function (e) { if (e.code === 'Space') fire(false); });
+  cvs.addEventListener('pointerdown', function (e) {
+    if (S.phase !== 'play') return;
+    fire(true); ac();
+    S.pid = e.pointerId;
+  });
+  cvs.addEventListener('pointerup', function (e) { if (S.phase === 'play' && e.pointerId === S.pid) fire(false); });
+  $('startBtn').addEventListener('click', function () { begin(true); });
+  $('noCamBtn').addEventListener('click', function () { begin(false); });
+
+  /* الاختبار الآلي: منارة في النص + ضرب مستمر */
+  if (AUTO) {
+    setTimeout(function () {
+      begin(false);
+      S.beacons.forEach(function (b) { b.nx = 0; b.ny = 0; b.az = 0; b.el = 0; b.drift = false; });
+      S.camYaw = 0; S.camPitch = 0; S.screenMode = true; S.oriOk = true;
+      S.firing = true;
+    }, 300);
+  }
+  window.__cam = S;
+  resize();
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>
