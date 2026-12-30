@@ -7,6 +7,9 @@
 <meta name="color-scheme" content="dark">
 <title>ليزر تاج</title>
 <style>
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('../3d/vendor/cairo-arabic-400.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF;}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url('../3d/vendor/cairo-arabic-600.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF;}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:800;font-display:swap;src:url('../3d/vendor/cairo-arabic-800.woff2') format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF;}
 :root{
   --bg:#05060a;
   --fg:#f4f6fa;
@@ -16,11 +19,14 @@
   --blue:#2f7bff;
   --green:#2ed158;
   --yellow:#ffd60a;
+  --amber:#ffb340;
+  --amber-dim:#7a5520;
+  --hud:#dfe6ec;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{
   margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
-  font-family:system-ui,"Noto Naskh Arabic","Droid Arabic Naskh","Noto Sans Arabic",sans-serif;
+  font-family:'Cairo',system-ui,"Noto Naskh Arabic",sans-serif;
   -webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;
 }
 #stage{position:fixed;inset:0;overflow:hidden;background:#000;}
@@ -59,7 +65,7 @@ html,body{
   display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
   text-shadow:0 1px 3px rgba(0,0,0,.8);
 }
-#hud .lbl{display:block;font-size:11px;color:var(--dim);margin-bottom:4px;}
+#hud .lbl{display:block;font-size:10px;letter-spacing:.18em;color:rgba(223,230,236,.55);margin-bottom:4px;}
 .hearts{display:flex;gap:5px;}
 .heart{
   font-size:22px;line-height:1;color:var(--heart,#ff3b30);
