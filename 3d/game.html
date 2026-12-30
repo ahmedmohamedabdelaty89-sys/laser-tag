@@ -4974,7 +4974,7 @@ function buildSniper(){
    ========================================================================= */
 const WEAPONS = [
   { id:'rifle', flashDur:0.060, name:'بندقية M4', sound:'rifle',
-    magSize:30, reserve:210, maxReserve:210, damage:31, headMult:2.0,
+    magSize:30, reserve:90, maxReserve:90, damage:31, headMult:2.0,
     rpm:760, auto:true, semiToggle:true, pellets:1,
     spreadBase:0.0055, spreadMax:0.052, spreadShot:0.0058, spreadRecover:0.075,
     moveSpread:0.010, airSpread:0.020, crouchMult:0.62,
@@ -5245,6 +5245,7 @@ function buildEnemyModel(){
 }
 
 /* name tag + health bar sprite */
+var ENEMY_HP = 120;   /* 4 طلقات M4 أو ٢ هيدشوت — القناص يفضل قتلة واحدة */
 function makeTag(name){
   const c = document.createElement('canvas'); c.width=256; c.height=76;
   const t = new THREE.CanvasTexture(c);
@@ -5265,7 +5266,7 @@ function makeTag(name){
     const bx=40,bw=176,by=44,bh=13;
     ctx.fillStyle='rgba(0,0,0,.72)'; ctx.fillRect(bx-2,by-2,bw+4,bh+4);
     ctx.fillStyle='rgba(255,255,255,.16)'; ctx.fillRect(bx,by,bw,bh);
-    const f = clamp(hp/100,0,1);
+    const f = clamp(hp/ENEMY_HP,0,1);
     ctx.fillStyle = f>0.6?'#5fd06a':(f>0.28?'#ffb340':'#ff3b30');
     ctx.fillRect(bx,by,bw*f,bh);
     ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(bx,by,bw*f,3);
@@ -5343,7 +5344,7 @@ function spawnEnemies(){
 
     const e = {
       idx:i, name:ENEMY_NAMES[i], obj, tag, upper, route, wp:(wpStart+1)%route.length,
-      p:parts, hp:100, state:ST.PATROL, dead:false,
+      p:parts, hp:ENEMY_HP, state:ST.PATROL, dead:false,
       yaw: rand(0,7), targetYaw: rand(0,7),
       vel:new THREE.Vector3(),
       walkPhase: rand(0,7), speed:0,
