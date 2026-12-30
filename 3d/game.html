@@ -245,8 +245,12 @@
   #modeRow button b{font-weight:900;color:#fff}
   #modeRow button.on{border-color:#e8d5a8;background:rgba(232,213,168,.14);color:#ffe9c2}
   #modeRow button:active{transform:translateY(1px)}
-  #duelLayer{position:fixed;inset:0;z-index:80;background:#05070a;display:flex;flex-direction:column}
-  #duelLayer.hide{display:none}
+  #duelLayer,#modeLayer{position:fixed;inset:0;z-index:80;background:#05070a;display:flex;flex-direction:column}
+  #duelLayer.hide,#modeLayer.hide{display:none}
+  #modeRow2{display:flex;gap:8px;margin:0 0 clamp(8px,1.6vh,14px);flex-wrap:wrap}
+  #modeRow2 button{font:inherit;cursor:pointer;padding:8px 12px;border-radius:9px;border:1px solid rgba(232,213,168,.28);background:rgba(232,213,168,.06);color:#dfe7ef;font-size:13px}
+  #modeRow2 button:active{transform:translateY(1px)}
+  #modeRow2 button b{color:#ffe9c2}
   #duelBar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:#0a0e13;border-bottom:1px solid rgba(255,255,255,.10)}
   #duelBar .ttl{font-size:12px;letter-spacing:.12em;color:#8e97a6;font-weight:800}
   #duelBack{margin-inline-start:auto;font:inherit;cursor:pointer;padding:7px 14px;border-radius:8px;
@@ -477,6 +481,12 @@ body.touch #rotA{display:flex}
       <button id="modeCampaign" class="on" type="button"><b>حملة</b> · المستودع</button>
       <button id="modeDuel" type="button"><b>مبارزة</b> · أخويا بالكاميرا</button>
     </div>
+    <div id="modeRow2" role="group" aria-label="أوضاع تانية">
+      <button type="button" data-mode-page="camera"><b>صيد الضوء</b> · كاميرا</button>
+      <button type="button" data-mode-page="maps"><b>مهمات</b> · ٦ خرائط</button>
+      <button type="button" data-mode-page="siege"><b>حصار</b> · أمواج</button>
+      <button type="button" data-mode-page="turret"><b>البرج</b> · دفاع</button>
+    </div>
     <div class="keys">
       <div class="key"><kbd>W A S D</kbd> <span>حركة</span></div>
       <div class="key"><kbd>MOUSE</kbd> <span>نظر</span></div>
@@ -525,6 +535,14 @@ body.touch #rotA{display:flex}
     <button id="duelBack" type="button">رجوع للعبة</button>
   </div>
   <iframe id="duelFrame" allow="camera; microphone; fullscreen; autoplay; gamepad"></iframe>
+</div>
+
+<div id="modeLayer" class="hide">
+  <div id="duelBar">
+    <span class="ttl" id="modeTitle">MODE</span>
+    <button id="modeBack" type="button">رجوع للعبة</button>
+  </div>
+  <iframe id="modeFrame" allow="camera; microphone; fullscreen; autoplay; gamepad"></iframe>
 </div>
 <div id="boot">بيتم التحميل…</div>
 <div id="err"></div>
@@ -5974,6 +5992,32 @@ try {
   bCamp.addEventListener('click', closeDuel);
   back.addEventListener('click', closeDuel);
   window.__openDuel = openDuel;
+})();
+
+/* ---- أوضاع منفصلة: كل واحد صفحة لوحده ---- */
+(function(){
+  const layer = $('modeLayer'), frame = $('modeFrame'), back = $('modeBack'), ttl = $('modeTitle');
+  const names = { camera:'صيد الضوء', maps:'مهمات', siege:'حصار', turret:'البرج' };
+  function openMode(page, e){
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    if (!names[page]) return;
+    try { SFX.init(); } catch(_){}
+    ttl.textContent = 'MODE // ' + names[page];
+    frame.src = '../modes/' + page + '.html';
+    layer.classList.remove('hide');
+    UI.startScreen.classList.add('hide');
+  }
+  function closeMode(e){
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    layer.classList.add('hide');
+    frame.src = 'about:blank';
+    UI.startScreen.classList.remove('hide');
+  }
+  document.querySelectorAll('#modeRow2 button').forEach(function(b){
+    b.addEventListener('click', function(ev){ openMode(b.getAttribute('data-mode-page'), ev); });
+  });
+  back.addEventListener('click', closeMode);
+  window.__openMode = openMode;
 })();
 UI.startScreen.addEventListener('click', ()=>{ SFX.init(); startGame(); });
 UI.pause.addEventListener('click', ()=>{ SFX.init(); requestLock(); });
