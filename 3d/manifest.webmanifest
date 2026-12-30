@@ -1,0 +1,21 @@
+{
+  "name": "ليزر تاج — المستودع الحي",
+  "short_name": "ليزر تاج",
+  "description": "لعبة ليزر تاج ثلاثية الأبعاد — حملة، مبارزة، حصار، البرج، صيد الضوء، مهمات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./game.html",
+  "scope": "./",
+  "id": "/laser-tag/3d/game.html",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#05070a",
+  "theme_color": "#0a0c0e",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
