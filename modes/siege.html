@@ -771,10 +771,10 @@ var Core = (function () {
   }
 
   function start() {
-    C.init({ skyTop: 0x243248, skyBot: 0x0a0f16, fog: 0x121a24, fogNear: 16, fogFar: 58 });
+    C.init({ skyTop: 0x243248, skyBot: 0x0a0f16, fog: 0x121a24, fogNear: 9, fogFar: 38 });
     window.__AUTO = false;
     C.arena(arena());
-    C.setSpawn(0, 14, 0);
+    C.setSpawn(0, 9, 0);
     G.hp = 100; C.P.hp = 100; G.heat = 0; G.lockout = 0; G.score = 0; G.combo = 0; G.kills = 0;
     G.wave = 0; G.over = false; G.between = false;
     C.hud.show(true); C.hud.bar(1); C.hud.hearts(3, 3);
