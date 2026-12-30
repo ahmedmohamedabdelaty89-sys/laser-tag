@@ -440,10 +440,10 @@ body.debug #gpuChip{display:block;}
       <div id="netPanel" class="hidden">
         <p class="pick">نوع الاتصال</p>
         <div class="modes" id="netKindRow">
-          <button class="mode" data-kind="online" type="button">أونلاين (كود)</button>
-          <button class="mode on" data-kind="offline" type="button">أوفلاين (هوت سبوت)</button>
+          <button class="mode on" data-kind="online" type="button">كود ٤ أرقام</button>
+          <button class="mode" data-kind="offline" type="button">بدون إنترنت (QR/كود)</button>
         </div>
-        <p id="netKindHint" class="net-msg">أوفلاين: QR أو كود — بدون إنترنت، لازم التليفونين على نفس الهوت سبوت أو الواي فاي</p>
+        <p id="netKindHint" class="net-msg">كود ٤ أرقام: التليفونين على أي شبكة، بس محتاج نت على الاتنين</p>
         <div id="netHostRow">
           <button id="netHost" type="button" class="ghost">افتح غرفة</button>
         </div>
@@ -452,7 +452,7 @@ body.debug #gpuChip{display:block;}
                  style="width:110px;text-align:center;font-size:18px;background:#0d1116;color:#fff;border:1px solid #26303a;border-radius:10px;padding:8px">
           <button id="netJoin" type="button" class="ghost">ادخل غرفة</button>
         </div>
-        <div id="netOffline">
+        <div id="netOffline" class="hidden">
           <canvas id="netQr" style="width:220px;height:220px;background:#fff;border-radius:10px;margin:8px auto;display:block"></canvas>
           <textarea id="netCode" readonly dir="ltr" style="width:100%;height:52px;font-size:10px;background:#0d1116;color:#cfd6e2;border:1px solid #26303a;border-radius:8px;padding:6px"></textarea>
           <button id="netScan" type="button" class="ghost">امسح QR بكاميرا</button>
@@ -2333,7 +2333,7 @@ body.debug #gpuChip{display:block;}
     var c = code();
     say('بفتح غرفة ' + c + '…');
     var jr = $('netJoinRow'); if (jr) jr.classList.add('hidden');
-    N.peer = new Peer('lt-' + c, { debug:0 });
+    N.peer = new Peer('lt-' + c, { debug:0, config: ICE });
     N.host = true;
     N.peer.on('open', function(){
       say('الغرفة جاهزة: ' + c + ' — قول الرقم لأخوك', 'ok');
@@ -2349,7 +2349,7 @@ body.debug #gpuChip{display:block;}
     if (c.length < 4){ say('اكتب كود الغرفة (٤ أرقام)', 'bad'); return; }
     say('بدخل غرفة ' + c + '…');
     var hr = $('netHostRow'); if (hr) hr.classList.add('hidden');
-    N.peer = new Peer({ debug:0 });
+    N.peer = new Peer({ debug:0, config: ICE });
     N.host = false;
     N.peer.on('open', function(){
       var conn = N.peer.connect('lt-' + c, { reliable:true });
@@ -2542,6 +2542,10 @@ body.debug #gpuChip{display:block;}
     x.fillStyle = '#000';
     for (var r=0;r<n;r++) for (var c=0;c<n;c++) if (q.isDark(r,c)) x.fillRect((c+4)*px,(r+4)*px,px,px);
   }
+  /* STUN عام: من غيره الاتصال بيقف على شبكة واحدة. TURN مش مستخدم (بيكلّف). */
+  var ICE = { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }
+  ] };
   function offWaitIce(pc){
     return new Promise(function(res){
       if (pc.iceGatheringState === 'complete') return res();
@@ -2556,7 +2560,7 @@ body.debug #gpuChip{display:block;}
     OFF.host = true;
     $('netOffline').classList.remove('hidden');
     say('بجهّز كود الغرفة…');
-    var pc = new RTCPeerConnection({ iceServers: [] });
+    var pc = new RTCPeerConnection(ICE);
     OFF.pc = pc;
     wire(pc.createDataChannel('lt', { ordered:true }));
     pc.createOffer().then(function(o){ return pc.setLocalDescription(o); })
@@ -2578,7 +2582,7 @@ body.debug #gpuChip{display:block;}
     try { obj = offUnpack(code); } catch(e){ say('الكود مش مقروء', 'bad'); return; }
     if (!obj || obj.t !== 'offer'){ say('ده مش كود غرفة', 'bad'); return; }
     say('بجهّز الرد…');
-    var pc = new RTCPeerConnection({ iceServers: [] });
+    var pc = new RTCPeerConnection(ICE);
     OFF.pc = pc;
     pc.ondatachannel = function(ev){ wire(ev.channel); };
     pc.setRemoteDescription({ type:'offer', sdp:obj.sdp })
@@ -2681,15 +2685,15 @@ body.debug #gpuChip{display:block;}
   var nbCopy = $('netCopy'); if (nbCopy) nbCopy.addEventListener('click', function(){ var el=$('netCode'); el.select(); document.execCommand('copy'); say('اتنسخ', 'ok'); });
 
   /* اختيار نوع الاتصال */
-  var KIND = 'offline';
+  var KIND = 'online';
   document.querySelectorAll('#netKindRow .mode').forEach(function(b){
     b.addEventListener('click', function(){
       document.querySelectorAll('#netKindRow .mode').forEach(function(x){ x.classList.remove('on'); });
       b.classList.add('on');
       KIND = b.getAttribute('data-kind');
       $('netKindHint').textContent = KIND === 'online'
-        ? 'أونلاين: كود ٤ أرقام — محتاج نت (أفضل حاجة: نفس الواي فاي)'
-        : 'أوفلاين: QR أو كود — بدون إنترنت، لازم التليفونين على نفس الهوت سبوت أو الواي فاي';
+        ? 'كود ٤ أرقام: التليفونين على أي شبكة، بس محتاج نت على الاتنين'
+        : 'بدون إنترنت: بتتبادل الكود بين التليفونين (QR أو نسخ ولصق) — مش لازم نفس الشبكة';
       $('netOffline').classList.toggle('hidden', KIND !== 'offline');
     });
   });
