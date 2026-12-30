@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
@@ -7,7 +7,12 @@
 <meta name="description" content="Ten hostiles hold a container yard. You have three minutes. The entire game — world, weapons, AI and audio — is one 290 KB HTML file with no build step and no asset files.">
 <meta name="author" content="Prasenjit">
 <meta name="theme-color" content="#0a0c0e">
-<link rel="canonical" href="https://starknightt.github.io/operation-ironhold/">
+<link rel="canonical" href="https://ahmedmohamedabdelaty89-sys.github.io/laser-tag/3d/game.html">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="./icon-192.png">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Operation Ironhold">
@@ -278,8 +283,9 @@
     margin:clamp(11px,2.8vh,28px) 0;}
   /* fixed key column so every label starts on the same x */
   .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(3px,.9vh,7px) 30px;width:100%;margin:clamp(10px,2.4vh,20px) 0 0;}
-  .key{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:11px;
-    font-size:10.5px;letter-spacing:.14em;color:rgba(223,230,236,.58);}
+  .key{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;gap:12px;
+    font-size:10.5px;letter-spacing:.08em;color:rgba(223,230,236,.58);}
+  .key span{min-width:0;overflow-wrap:anywhere;line-height:1.35;}
   .key kbd{font-family:inherit;font-size:9.5px;font-weight:700;letter-spacing:.06em;padding:4px 0;text-align:center;
     background:rgba(223,230,236,.06);border:1px solid rgba(223,230,236,.18);border-bottom-width:2px;color:#e8eef3;
     white-space:nowrap;}
@@ -7868,6 +7874,13 @@ function frame(now){
   blit(compMat, null);
 }
 requestAnimationFrame(frame);
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
