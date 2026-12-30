@@ -805,10 +805,11 @@ var Core = (function () {
   function nextWave() {
     G.wave++;
     if (G.wave > G.maxWave) return win();
-    var n = 2 + G.wave, hp = 55 + G.wave * 9;
+    var n = 2 + G.wave, hp = Math.round((55 + G.wave * 9) * 1.2);   /* نفس نسبة صحة الحملة */
     for (var i = 0; i < n; i++) {
       var p = spot();
-      C.spawn(p.x, p.z, { hp: hp, speed: 1.5 + G.wave * 0.11, kind: G.wave > 3 && i % 3 === 0 ? 'charger' : 'grunt',
+      var sp = 1.6 + (4.4 - 1.6) * (G.wave - 1) / (G.maxWave - 1);   /* أسرع عدو ≈ سرعة اللاعب في آخر موجة */
+      C.spawn(p.x, p.z, { hp: hp, speed: sp, kind: G.wave > 3 && i % 3 === 0 ? 'charger' : 'grunt',
                           dmg: 8 + G.wave, acc: 0.42, see: 20 });
     }
     C.hud.obj('الموج ' + ar(G.wave) + ' من ' + ar(G.maxWave) + ' · ' + ar(n) + ' أعداء');
