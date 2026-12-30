@@ -6002,10 +6002,10 @@ try {
     if (e) { e.stopPropagation(); e.preventDefault(); }
     if (!names[page]) return;
     try { SFX.init(); } catch(_){}
-    ttl.textContent = 'MODE // ' + names[page];
-    frame.src = '../modes/' + page + '.html';
-    layer.classList.remove('hide');
-    UI.startScreen.classList.add('hide');
+    /* الوضع بيتفتح صفحة كاملة بدل إطار جوه اللعبة: كل وضع له شاشته كاملة،
+       والرجوع بزر الرجوع بتاع الموبايل بيرجع للعبة */
+    try { sessionStorage.setItem('lt_from_mode', '1'); } catch(_){}
+    location.href = '../modes/' + page + '.html';
   }
   function closeMode(e){
     if (e) { e.stopPropagation(); e.preventDefault(); }
