@@ -1892,6 +1892,41 @@ function addRim(mat, rgb, power, strength){
   };
   mat.needsUpdate = true;
 }
+/* ---- خرائط التفاصيل (256px، CC0 من ambientCG) — بتتحمّل بعد أول فريم ---- */
+(function(){
+  const loader = new THREE.TextureLoader();
+  const sets = [
+    { m: MAT.floor,     n:'floor_concrete',   rep:6,  tint:0x585855 },
+    { m: MAT.wall,      n:'wall_concrete',    rep:5,  tint:0x6b6862 },
+    { m: MAT.container, n:'metal_corrugated', rep:8,  tint:0x74716b },
+    { m: MAT.crate,     n:'wood_planks',      rep:4,  tint:0x7d6f5b }
+  ];
+  function load(url, srgb){
+    return new Promise(function(res, rej){
+      loader.load(url, function(t){
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.encoding = srgb ? THREE.sRGBEncoding : THREE.LinearEncoding;
+        t.anisotropy = 4;
+        res(t);
+      }, undefined, function(){ rej(new Error('tex ' + url)); });
+    });
+  }
+  sets.forEach(function(sx){
+    const base = '../tex/' + sx.n + '_';
+    /* كل خريطة لوحدها: لو واحدة ناقصة الباقي يشتغل */
+    Promise.all([
+      load(base + 'color_256.jpg', true).catch(function(){ return null; }),
+      load(base + 'normal_256.jpg', false).catch(function(){ return null; }),
+      load(base + 'rough_256.jpg', false).catch(function(){ return null; })
+    ]).then(function(t){
+      const col = t[0], nrm = t[1], rgh = t[2];
+      if (col){ col.repeat.set(sx.rep, sx.rep); sx.m.map = col; sx.m.color.setHex(sx.tint); }
+      if (nrm){ nrm.repeat.set(sx.rep, sx.rep); sx.m.normalMap = nrm; sx.m.normalScale.set(1, 1); }
+      if (rgh){ rgh.repeat.set(sx.rep, sx.rep); sx.m.roughnessMap = rgh; sx.m.roughness = 1.0; }
+      if (col) sx.m.needsUpdate = true;
+    });
+  });
+})();
 const ENV_I = 0.34;
 for (const k in MAT){ const m = MAT[k]; if (m && m.isMeshStandardMaterial) m.envMapIntensity = ENV_I; }
 addRim(MAT.container, [0.62,0.58,0.50], 2.6, 0.085);
