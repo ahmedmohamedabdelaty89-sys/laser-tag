@@ -262,6 +262,11 @@
   #duelBack{margin-inline-start:auto;font:inherit;cursor:pointer;padding:7px 14px;border-radius:8px;
     border:1px solid rgba(255,255,255,.22);background:rgba(12,16,20,.7);color:#e9edf5;font-size:13px;font-weight:700}
   #duelFrame{flex:1;width:100%;border:0;background:#05070a}
+  /* سكاف تحت العمود: النص بيقعد على صورة متحركة، من غيره الأبيض بيغرق في السما */
+  #startScreen::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(120% 90% at 6% 42%, rgba(6,8,11,.86) 0%, rgba(6,8,11,.62) 38%, rgba(6,8,11,0) 70%),
+      linear-gradient(90deg, rgba(6,8,11,.55) 0%, rgba(6,8,11,.12) 42%, rgba(6,8,11,0) 62%);}
   #startScreen .col{display:flex;flex-direction:column;align-items:flex-start;
     width:min(600px,62vw);max-height:100%;position:relative;z-index:1;}
   #startScreen .title,#startScreen .eyebrow{text-align:left;}
@@ -282,6 +287,8 @@
   .rule{width:min(560px,74vw);height:1px;background:linear-gradient(90deg,rgba(255,179,64,.75),transparent);
     margin:clamp(11px,2.8vh,28px) 0;}
   /* fixed key column so every label starts on the same x */
+  .secLbl{font-size:9.5px;letter-spacing:.30em;color:rgba(255,179,64,.72);font-weight:700;
+    margin:clamp(6px,1.4vh,14px) 0 6px;}
   .keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(3px,.9vh,7px) 30px;width:100%;margin:clamp(10px,2.4vh,20px) 0 0;}
   .key{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;gap:12px;
     font-size:10.5px;letter-spacing:.08em;color:rgba(223,230,236,.58);}
@@ -293,11 +300,19 @@
   .mapbtn{font:700 13px/1 'Cairo',sans-serif;color:#cfd6e2;background:rgba(20,24,28,.55);
           border:1px solid rgba(255,179,64,.28);border-radius:9px;padding:9px 14px;cursor:pointer}
   .mapbtn.on{color:#20160a;background:#ffb340;border-color:#ffb340}
-  .cta{margin-top:clamp(14px,3.4vh,34px);font-size:14px;letter-spacing:.42em;font-weight:700;color:#fff;
-    padding:clamp(10px,1.5vh,15px) 40px;border:1px solid rgba(255,179,64,.5);background:rgba(255,179,64,.08);
+  .cta{margin-top:clamp(14px,3.4vh,34px);font-size:15px;letter-spacing:.34em;font-weight:800;color:#20160a;
+    padding:clamp(11px,1.7vh,17px) 52px;border:1px solid #ffcf7a;border-radius:4px;
+    background:linear-gradient(180deg,#ffc25c,#ff9f22);
+    box-shadow:0 10px 30px rgba(255,159,34,.28), inset 0 1px 0 rgba(255,255,255,.5);
     animation:pulse 2.1s ease-in-out infinite;}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,179,64,0);background:rgba(255,179,64,.06)}
-                   50%{box-shadow:0 0 34px rgba(255,179,64,.22);background:rgba(255,179,64,.14)}}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 24px rgba(255,159,34,.22), inset 0 1px 0 rgba(255,255,255,.45)}
+                   50%{box-shadow:0 14px 40px rgba(255,159,34,.44), inset 0 1px 0 rgba(255,255,255,.55)}}
+  .ctaRow{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:6px}
+  .ctaRow .cta{margin-top:0}
+  .viewBtn{font:700 11px/1 'Cairo',sans-serif;letter-spacing:.1em;color:#cfd6e2;
+    background:rgba(20,24,28,.6);border:1px solid rgba(255,179,64,.28);border-radius:8px;
+    padding:7px 14px;cursor:pointer}
+  .viewBtn:active{transform:translateY(1px)}
   .hint{margin-top:clamp(7px,1.5vh,15px);font-size:10px;letter-spacing:.2em;color:rgba(223,230,236,.34);}
   /* corner slugs sell the frame as a screen rather than a web page */
   .slug{position:absolute;font-size:9px;letter-spacing:.28em;color:rgba(228,234,240,.52);z-index:1;
@@ -408,6 +423,7 @@ body.touch .keys-touch{display:block}
 /* short screens: shrink type + key panel so the map row stays inside the frame */
 @media (max-width:520px),(max-height:820px){
   #startScreen{padding-top:10px;padding-bottom:14px}
+  .secLbl{margin:4px 0 3px;font-size:8.5px;letter-spacing:.26em}
   .title{font-size:clamp(28px,min(6vw,9.5vh),54px);line-height:1.16;padding-bottom:.1em}
   .eyebrow{margin-bottom:7px}
   .rule{margin:9px 0}
@@ -419,15 +435,28 @@ body.touch .keys-touch{display:block}
   .mapbtn{padding:7px 11px;font-size:12px}
   #mapPick{margin-bottom:12px}
   #mapTag{display:none}
-  .cta{margin-top:8px;padding:8px 30px;font-size:13px}
+  .cta{margin-top:6px;padding:8px 30px;font-size:13px}
   .hint{display:none}
 }
 /* landscape phones (360px tall): the title + CTA were running off the bottom */
-@media (max-height:380px){
-  .title{font-size:clamp(24px,min(5.4vw,8.5vh),40px);line-height:1.1;padding-bottom:.06em}
-  .eyebrow{margin-bottom:4px}
-  .rule{margin:6px 0}
+@media (max-height:420px){
+  .title{font-size:clamp(22px,min(5vw,7.4vh),34px);line-height:1.08;padding-bottom:.04em}
+  .eyebrow{margin-bottom:3px;font-size:10px}
+  .rule{margin:5px 0}
+  .secLbl{margin:3px 0 2px}
   #startScreen{padding-top:8px;padding-bottom:10px}
+  .keys-touch{display:none}
+  #modeRow2 button{padding:5px 9px;font-size:11.5px}
+  .mapbtn{padding:6px 10px;font-size:11.5px}
+  .cta{margin-top:5px;padding:7px 26px;font-size:12px}
+}
+/* ٣٦٠ بكسل ارتفاع (موبايل أفقي): كل بكسل محسوب */
+@media (max-height:380px){
+  .secLbl{display:none}
+  .title{font-size:clamp(20px,min(4.6vw,7vh),30px)}
+  .mapbtn{padding:5px 8px;font-size:11px}
+  #modeRow{margin-bottom:5px} #modeRow2{margin-bottom:5px}
+  #mapPick{margin-bottom:8px}
 }
 @media (max-height:660px){ .slug{display:none} }
 @media (max-height:520px){ #startScreen .keys{display:none} #startScreen .keys-touch{display:block}
@@ -514,6 +543,7 @@ body.touch #rotA{display:flex}
     <div class="title">المستودع<br>الحي</div>
     <div class="title-sub">SECTOR 7 — HOSTILE</div>
     <div class="rule"></div>
+    <div class="secLbl">الأوضاع</div>
     <div id="modeRow" role="group" aria-label="اختيار الوضع">
       <button id="modeCampaign" class="on" type="button"><b>حملة</b> · المستودع</button>
       <button id="modeDuel" type="button"><b>مبارزة</b> · أخويا بالكاميرا</button>
@@ -538,6 +568,7 @@ body.touch #rotA{display:flex}
       <div class="key"><kbd>ESC</kbd> <span>PAUSE</span></div>
     </div>
     <div class="keys-touch" dir="rtl"><b>عصا التحكم</b> شمال · <b>النظر</b> بالسحب · <b>الضرب والتصويب</b> يمين</div>
+    <div class="secLbl">الخرايط</div>
     <div id="mapPick" role="group" aria-label="اختيار الخريطة">
       <button class="mapbtn on" data-map="sector7" type="button">سكتور ٧</button>
       <button class="mapbtn" data-map="dock" type="button">الرصيف</button>
@@ -547,7 +578,8 @@ body.touch #rotA{display:flex}
       <button class="mapbtn" data-map="roof" type="button">السطح</button>
     </div>
     <div id="mapTag" dir="rtl">الخريطة الأساسية — حاويات وساحة مستودع</div>
-    <div class="cta">اضغط للبدء</div>
+    <div class="ctaRow"><div class="cta">اضغط للبدء</div>
+    <button id="viewBtn" class="viewBtn" type="button">المنظور: من العين</button></div>
     <div class="hint">اقضي على 10 أعداء قبل ما الوقت يخلص</div>
   </div>
 </div>
@@ -1515,7 +1547,7 @@ function roughFromCanvas(c, lo, hi, blurR){
 /* ~31° elevation. Low enough that a 2.85m container throws a 4.7m shadow, which
    is what gives the yard its shape, and high enough that the warehouse doesn't
    drop a single black wedge across half the play area. */
-const SUN_DIR = new THREE.Vector3(-0.62, 0.47, 0.46).normalize();
+const SUN_DIR = new THREE.Vector3(-0.62, 0.34, 0.46).normalize();
 
 /* Sun against total fill is roughly 2.3 : 1.4. Closing that gap further does
    crush the shadow sides, and opening it flattens the containers into the sky —
@@ -1951,9 +1983,9 @@ function addRim(mat, rgb, power, strength){
 (function(){
   const loader = new THREE.TextureLoader();
   const sets = [
-    { m: MAT.floor,     n:'floor_concrete',   rep:6,  tint:0x585855 },
+    { m: MAT.floor,     n:'floor_concrete',   rep:6,  tint:0x4c4c4a },
     { m: MAT.wall,      n:'wall_concrete',    rep:5,  tint:0x6b6862 },
-    { m: MAT.container, n:'metal_corrugated', rep:8,  tint:0x74716b },
+    { m: MAT.container, n:'metal_corrugated', rep:8,  tint:0x6d6a63 },
     { m: MAT.crate,     n:'wood_planks',      rep:4,  tint:0x7d6f5b }
   ];
   function load(url, srgb){
@@ -2062,6 +2094,10 @@ function box(w,h,d,x,y,z,mat,opt){
    ========================================================================= */
 /* سكتور ٧ أول خريطة وأسهل شوية: ٧ أعداء بدل ١٠. لازم يتعرّف قبل أول loadMap */
 let ENEMY_TOTAL = 10;
+/* المنظور: من العين (السلاح قدامك) أو خلف الكتف. الافتراضي من العين —
+   ده اللي بيوري شكل السلاح من أول ثانية. */
+let FP_VIEW = true;
+try { FP_VIEW = (localStorage.getItem('lt_fp') || '1') === '1'; } catch (e) { }
 const WORLD = new THREE.Group();
 scene.add(WORLD);
 let contactShadows = null;
@@ -3964,8 +4000,8 @@ let MAP_ROUTES = null;
    mood:  إضاءة/ضباب/سماء   ·  ai: مدى الرؤية والعدوانية  ·  count: عدد الأعداء
    ========================================================================= */
 const MAP_PROFILES = {
-  sector7: { mood:{sun:2.18,sunC:0xffdcae,hemi:0.74,hemiSky:0xa6bacd,hemiGnd:0x6f6450,bounce:0.36,fill:0.28,
-                   fog:0.0074,fogC:0xa39b8d,sky:['#2f4055','#5c6d7c','#8b9196','#a8a79f','#b0a99c','#8a8378','#71757c','#c6c1b6']},
+  sector7: { mood:{sun:3.15,sunC:0xffd7a2,hemi:0.42,hemiSky:0xa6bacd,hemiGnd:0x6f6450,bounce:0.28,fill:0.20,
+                   fog:0.0030,fogC:0xc6b9a4,sky:['#22456b','#3a6d9b','#6f9dc2','#a8c6da','#dcd3c0','#f0cfa6','#c89a6c','#7c5f49']},
              ai:{sight:52,aggro:1.0,fireMul:1.0}, count:7,
              tag:'الخريطة الأساسية — حاويات وساحة مستودع' },
 
@@ -5114,7 +5150,7 @@ const E_MAT = {
   skin  : new THREE.MeshStandardMaterial({color:0xa87f5b, roughness:.86, metalness:.0}),
   helm  : new THREE.MeshStandardMaterial({color:0x4b4d40, roughness:.62, metalness:.08}),
   boot  : new THREE.MeshStandardMaterial({color:0x26262a, roughness:.94, metalness:.04}),
-  gun   : new THREE.MeshStandardMaterial({color:0x44484c, roughness:.48, metalness:.16}),
+  gun   : new THREE.MeshStandardMaterial({color:0x3c4046, roughness:.32, metalness:.42}),
   glass : new THREE.MeshStandardMaterial({color:0x2a3542, roughness:.14, metalness:.24}),
   accent: new THREE.MeshStandardMaterial({color:0xff3b2a, emissive:0xff2a18, emissiveIntensity:1.6, roughness:.5})
 };
@@ -7299,9 +7335,9 @@ function updatePlayer(dt){
      where the gun points; only the eye moves back and to the side. Aiming pulls
      the rig in toward the shoulder, and a scoped weapon collapses it to the eye
      so the scope overlay is still first person. */
-  const rigSide = lerp(0.72, 0.30, player.adsEase) * (scoped ? 0 : 1);
-  const rigBack = lerp(3.45, 1.35, player.adsEase) * (scoped ? 0 : 1);
-  const rigUp   = lerp(0.30, 0.10, player.adsEase) * (scoped ? 0 : 1);
+  const rigSide = lerp(0.62, 0.28, player.adsEase) * (scoped || G.fp ? 0 : 1);
+  const rigBack = lerp(2.55, 1.15, player.adsEase) * (scoped || G.fp ? 0 : 1);
+  const rigUp   = lerp(0.26, 0.09, player.adsEase) * (scoped || G.fp ? 0 : 1);
   const rfx = -Math.sin(player.yaw), rfz = -Math.cos(player.yaw);
   const rrx =  Math.cos(player.yaw), rrz = -Math.sin(player.yaw);
   const headX = player.pos.x + (bobX*0.4 + sX)*steady;
@@ -7677,8 +7713,21 @@ function resetWorldState(){
   UI.killCount.textContent='0';
   updateVitalsUI(); updateAmmoUI();
 }
+(function(){
+  const vb = document.getElementById('viewBtn');
+  function paint(){ if (vb) vb.textContent = 'المنظور: ' + (FP_VIEW ? 'من العين' : 'خلف الكتف'); }
+  paint();
+  if (vb) vb.addEventListener('click', function(e){
+    e.stopPropagation();
+    FP_VIEW = !FP_VIEW;
+    try { localStorage.setItem('lt_fp', FP_VIEW ? '1' : '0'); } catch (err) {}
+    if (typeof G !== 'undefined') G.fp = FP_VIEW;
+    paint();
+  });
+})();
 function startGame(){
   resetWorldState();
+  G.fp = FP_VIEW;
   UI.startScreen.classList.add('hide');
   UI.endScreen.classList.add('hide');
   UI.hud.classList.add('on');
