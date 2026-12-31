@@ -433,27 +433,32 @@ body.touch .keys-touch{display:block}
   #modeRow{margin-bottom:8px} #modeRow2{margin-bottom:8px;gap:6px}
   #modeRow2 button{padding:6px 10px;font-size:12px}
   .mapbtn{padding:7px 11px;font-size:12px}
-  #mapPick{margin-bottom:12px}
+  #mapPick{margin-bottom:7px}
   #mapTag{display:none}
   .cta{margin-top:6px;padding:8px 30px;font-size:13px}
   .hint{display:none}
 }
 /* landscape phones (360px tall): the title + CTA were running off the bottom */
 @media (max-height:420px){
-  .title{font-size:clamp(22px,min(5vw,7.4vh),34px);line-height:1.08;padding-bottom:.04em}
+  .title{font-size:clamp(21px,min(4.8vw,7vh),31px);line-height:1.2;padding-bottom:.13em}
+  .title-sub{margin-top:7px}
   .eyebrow{margin-bottom:3px;font-size:10px}
-  .rule{margin:5px 0}
-  .secLbl{margin:3px 0 2px}
-  #startScreen{padding-top:8px;padding-bottom:10px}
+  .rule{margin:6px 0}
+  .secLbl{margin:2px 0 1px}
+  #startScreen{padding-top:6px;padding-bottom:8px}
+  #modeRow{margin-bottom:5px}
+  #mapPick{margin-bottom:5px}
   .keys-touch{display:none}
   #modeRow2 button{padding:5px 9px;font-size:11.5px}
-  .mapbtn{padding:6px 10px;font-size:11.5px}
+  .mapbtn{padding:5px 10px;font-size:11.5px}
+  .ctaRow{margin-top:4px}
   .cta{margin-top:5px;padding:7px 26px;font-size:12px}
 }
 /* ٣٦٠ بكسل ارتفاع (موبايل أفقي): كل بكسل محسوب */
 @media (max-height:380px){
   .secLbl{display:none}
-  .title{font-size:clamp(20px,min(4.6vw,7vh),30px)}
+  .title{font-size:clamp(20px,min(4.6vw,7vh),30px);line-height:1.18;padding-bottom:.12em}
+  .title-sub{margin-top:6px}
   .mapbtn{padding:5px 8px;font-size:11px}
   #modeRow{margin-bottom:5px} #modeRow2{margin-bottom:5px}
   #mapPick{margin-bottom:8px}
@@ -2771,7 +2776,7 @@ const CONTAINER_COLORS = [0xa85748, 0x53718c, 0x707f56, 0xab8a3f, 0x8b9096, 0x7e
   const g = new THREE.CylinderGeometry(R,R,H,14,1);
   const list = [];
   const stacks = [
-    [6.5,-12.5],[-6.0,14.0],[8.5,16.5],[-10.5,-20.5],[24.0,-24.5],[2.0,22.0],
+    [6.5,-12.5],[-6.0,14.0],[8.5,16.5],[-10.5,-20.5],[24.0,-24.5],[5.6,17.2],
     [-17.0,2.0],[13.5,-2.5],[-27.0,14.0],[21.0,10.0]
   ];
   for (const [cx,cz] of stacks){
@@ -5063,7 +5068,7 @@ vmScene.add(vmRoot); vmRoot.add(vmSway); vmSway.add(vmRecoil);
 /* the models were laid out at 1:1 scale; shrinking them here frees the centre
    of the screen without re-tuning every part offset. ADS poses are stated in
    model space, so they scale with it. */
-const VM_SCALE = 0.86;
+const VM_SCALE = 0.74;
 
 WEAPONS.forEach(w=>{
   const vm = w.build();
@@ -7624,7 +7629,8 @@ function updateViewmodel(dt, mdx, mdy){
   const swayK = 1 - 0.88*ae;
 
   /* apply */
-  vmSway.position.set(px + swayLagX*swayK, py + swayLagY*swayK, pz);
+  const vmHipK = 1 - ae;   /* the lift is a hip-pose offset only: ADS stays on the axis */
+  vmSway.position.set(px + swayLagX*swayK, py + swayLagY*swayK + 0.078*vmHipK, pz);
   vmSway.rotation.set(rx + swayLagY*1.6*swayK, ry + swayLagX*2.1*swayK, rz - swayLagX*1.4*swayK);
   vmRecoil.position.set(0, vmRec.py*0.5, vmRec.pz);
   vmRecoil.rotation.set(vmRec.rx*0.6, vmRec.ry*0.6, vmRec.rz*0.6);
